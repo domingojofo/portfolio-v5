@@ -16,9 +16,9 @@ export function ChippStory({ headingId }: { headingId?: string }) {
       ]}
       role={["Design strategy", "Brand strategy and identity", "Mascot and illustration system", "Brand guidelines", "Website design", "Product design", "UX research", "Interaction design", "The AI agent studio", "Design system"]}
       cover={<ChippHeroCard />}
-      parts={[
+      highlights={[
         {
-          id: "chipp-brand", nav: "Brand design", label: "Highlight",
+          id: "chipp-brand", nav: "Brand design",
           lead: "Reshaping the brand to make AI feel friendly, and winning an award for it",
           body: [
             "AI felt intimidating to the business owners we were building for, so the brand had to do the opposite: warm, a little playful, and plain-spoken. I redefined the strategy, then rebuilt the identity around it, a yellow mascot with a range of moods, stickers that carry the voice, and a palette that holds it all together.",
@@ -27,7 +27,7 @@ export function ChippStory({ headingId }: { headingId?: string }) {
           work: [<ChippAwardCard key="a" />, <ChippRow key="r" />, <ChippFeaturesCard key="f" />],
         },
         {
-          id: "chipp-product", nav: "Product design", label: "Highlight",
+          id: "chipp-product", nav: "Product design",
           lead: "The AI agent studio",
           body: ["As Head of Design I led the product: the studio where a business sets up its agent, connects it to the tools it already uses, shares it anywhere, and sees how it’s doing. The goal was for someone with no technical background to go from an idea to a working agent in an afternoon."],
         },

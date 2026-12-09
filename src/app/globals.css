@@ -1697,6 +1697,9 @@ html[data-loader="on"] .preloader {
 .sp-role b { font-weight: 400; color: #F8651B; }
 .story-page .sp-label { font-family: var(--sans); font-size: 13px; line-height: 30px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: rgb(29 52 74 / .6); }
 .sp-role .sp-label { line-height: 20px; }
+/* Placeholder copy (<Tk> in ProjectStory): marked until the real words are in */
+.sp-tk { text-decoration: underline dashed rgb(248 101 27 / .6); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.sp-tk::after { content: "TK"; display: inline-block; margin-left: .4em; padding: 0 4px; border-radius: 3px; vertical-align: .2em; font: 600 10px/16px var(--sans); letter-spacing: .06em; color: #F8651B; background: rgb(248 101 27 / .1); text-decoration: none; }
 /* "Highlight": a hand-drawn highlighter stroke behind the label */
 .sp-marker { position: relative; isolation: isolate; color: #1D344A; }
 .sp-marker::before {
@@ -1715,11 +1718,7 @@ html[data-loader="on"] .preloader {
 .modal-body:has(.story-page) { max-width: none; }
 /* Anchorage: square corners on every image and card, and everything closer together */
 .story-page[data-project="anchorage"] :is(.sp-wide, .sp-wide > *, .sp-wide > .project-row > div, .sp-wide > .project-row > div > *, .sp-wide > .cover-scene > .ans) { border-radius: 0 !important; }   /* the images and cards, not the UI drawn in them */
-.story-page[data-project="anchorage"] .sp-section { gap: 32px; padding-bottom: 32px; }
-.story-page[data-project="anchorage"] .sp-section + .sp-section { padding-top: 0; }
-.story-page[data-project="anchorage"] .sp-text { gap: 16px; }
 .story-page[data-project="anchorage"] .project-row { gap: 16px; }
-.story-page[data-project="anchorage"] .sp-next { margin-top: 32px; }
 .modal-body .sp-section:first-of-type { padding-top: 0; }   /* the intro's top edge sits right at 25vh */
 @media (max-width: 940px) {
   .sp-row { flex-direction: column; gap: 16px; }
