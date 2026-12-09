@@ -9,7 +9,7 @@
 .oe-frame {
   position: absolute; left: 0; top: 0; z-index: 1; width: 554px; height: 900px;
   transform: translate(var(--x, 0), var(--y, 0)) scale(var(--s, 0)); transform-origin: 0 0;
-  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease: var(--ease-out);
 }
 
 /* The ticket: a top and a bottom stub, cut apart by a dashed line with a see-through notch each side */

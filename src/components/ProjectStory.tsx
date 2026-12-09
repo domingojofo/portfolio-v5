@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { projects, type Project } from "@/content/projects";
 import { Cover } from "./Cover";
+import { ScrollIn, ScrollInItem } from "./ScrollIn";
 import { SectionNav } from "./SectionNav";
 
 // Every project modal / page, laid out as a story (after robwinters.github.io/portfolio):
@@ -8,6 +9,8 @@ import { SectionNav } from "./SectionNav";
 //    column beside it (a lead line, body, "My role"); then the cover running wide
 //  - Parts: each a label on the left ("Highlight" gets the highlighter stroke) and its text, then
 //    its work running wide
+//  - Each part's text, then each piece of its work, rises in as it scrolls into view (ScrollIn);
+//    the intro doesn't, as the modal opening is its entrance
 //  - The section nav at the left edge (Intro + one tick per part), and a link on to the next project
 // The CSS is .story-page in globals.css.
 
@@ -69,17 +72,17 @@ export function ProjectStory({ project, headingId, lead, body, role, cover, part
       {parts.map((p) => (
         <section key={p.id} id={p.id} className="sp-section">
           {(p.label || p.lead || p.body) && (
-            <div className="sp-row">
-              <h2 className="sp-label sp-meta">
+            <ScrollIn className="sp-row" stagger>
+              <ScrollInItem as="h2" className="sp-label sp-meta">
                 {p.label === "Highlight" ? <span className="sp-marker">Highlight</span> : (p.label ?? "")}
-              </h2>
+              </ScrollInItem>
               <div className="sp-text">
-                {p.lead && <p className="sp-lead">{p.lead}</p>}
-                {p.body?.map((b, n) => <p key={n} className="sp-body">{b}</p>)}
+                {p.lead && <ScrollInItem as="p" className="sp-lead">{p.lead}</ScrollInItem>}
+                {p.body?.map((b, n) => <ScrollInItem as="p" key={n} className="sp-body">{b}</ScrollInItem>)}
               </div>
-            </div>
+            </ScrollIn>
           )}
-          {p.work?.map((w, n) => <div key={n} className="sp-wide">{w}</div>)}
+          {p.work?.map((w, n) => <ScrollIn key={n} className="sp-wide" amount={0.15}>{w}</ScrollIn>)}
         </section>
       ))}
 

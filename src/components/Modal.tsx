@@ -4,6 +4,7 @@ import { animate } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { takeModalOrigin } from "@/lib/modalOrigin";
+import { duration, ease } from "@/lib/motion";
 
 // Project modal (after aaronchartrand.me): almost full screen — a rounded sheet with a light stroke,
 // a small gap to the screen edge — with an icon close button in the nav's tile style. The content
@@ -54,7 +55,7 @@ export function Modal({ children, labelledBy }: { children: React.ReactNode; lab
       panel.style.transformOrigin = "";
       panel.dataset.landed = "";
       animate(panel, { opacity: [0, 1], y: [reduce ? 0 : 24, 0], x: 0, scaleX: 1, scaleY: 1, scale: [reduce ? 1 : 0.985, 1] },
-        { duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] });
+        { duration: reduce ? 0 : duration.base, ease: ease.out });
     }
   }, []);
 

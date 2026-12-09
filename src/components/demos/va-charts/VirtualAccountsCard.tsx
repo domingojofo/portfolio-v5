@@ -1,9 +1,10 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- static Figma icon */
 
-import { animate, useReducedMotion } from "motion/react";
+import { animate, inView, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { duration, ease } from "@/lib/motion";
 import { AreaChart } from "./AreaChart";
 import {
   bucketLabel, compact, data, dollarParts, pointLabel, ranges, signedChange, type Range,
@@ -41,8 +42,8 @@ export function VirtualAccountsCard() {
   useEffect(() => {
     const from = shownRef.current, to = data[range].balance;
     const controls = animate(0, 1, {
-      duration: reduce ? 0 : 0.7,
-      ease: [0.32, 0.72, 0, 1],
+      duration: reduce ? 0 : duration.slow,
+      ease: ease.sheet,
       onUpdate: (p) => {
         const next = from.map((v, i) => v + (to[i] - v) * p);
         shownRef.current = next;
@@ -78,17 +79,12 @@ export function VirtualAccountsCard() {
       }
     };
 
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !ctrl) {
-        ctrl = new AbortController();
-        play(ctrl.signal).catch(() => {});
-      } else if (!entry.isIntersecting && ctrl) {
-        ctrl.abort(); ctrl = null;
-        setScrubB(null); setScrubT(null);
-      }
-    }, { threshold: 0.5 });
-    io.observe(card);
-    return () => { io.disconnect(); ctrl?.abort(); };
+    const stopWatch = inView(card, () => {
+      ctrl = new AbortController();
+      play(ctrl.signal).catch(() => {});
+      return () => { ctrl?.abort(); ctrl = null; setScrubB(null); setScrubT(null); };
+    }, { amount: 0.5 });
+    return () => { stopWatch(); ctrl?.abort(); };
   }, [playing]);
 
   // The first real hover, tap or focus ends the ghost hover for good

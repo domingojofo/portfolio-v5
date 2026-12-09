@@ -8,6 +8,7 @@ import { INTRO_KEY } from "@/lib/intro";
 import { pageIndex, pages } from "@/lib/pages";
 import { useMenu } from "./CommandMenu";
 import { EdgeFx } from "./EdgeBlur";
+import { duration, ease } from "@/lib/motion";
 
 // Step to the previous / next page in nav order (← / → keys)
 function usePageStep() {
@@ -147,7 +148,6 @@ function NycClock() {
   );
 }
 
-const ease = [0.22, 1, 0.36, 1] as const;
 const STAGGER = 0.05;
 
 // Top: the blur strip with the logo + name (→ Hey, replays the intro) on the left; location and
@@ -196,7 +196,7 @@ export function Nav() {
           className="nav-hint"
           initial={false}
           animate={hintHidden ? { y: 24, opacity: 0 } : { y: 0, opacity: 1 }}
-          transition={{ duration: 0.35, ease }}
+          transition={{ duration: 0.35, ease: ease.out }}
           inert={hintHidden}
         >
           <button type="button" className="keycap" aria-label="Previous page" onClick={() => go(-1)}>
@@ -217,7 +217,7 @@ export function Nav() {
               initial={false}
               animate={scrolled ? { y: 48, opacity: 0 } : { y: 0, opacity: 1 }}
               // drop away left to right; come back right to left
-              transition={{ duration: 0.4, ease, delay: STAGGER * (scrolled ? i : links.length - 1 - i) }}
+              transition={{ duration: 0.4, ease: ease.out, delay: STAGGER * (scrolled ? i : links.length - 1 - i) }}
             >
               <Link href={href} aria-current={current === i + 1 ? "page" : undefined}>{label}</Link>
             </motion.li>
@@ -235,7 +235,7 @@ export function Nav() {
           animate={scrolled ? { y: 0, opacity: 1 } : { y: 48, opacity: 0 }}   // rises into the links' place
           whileHover={{ y: 2, transition: { duration: 0.12 } }}   // key presses down as its thick bottom edge thins
           whileTap={{ y: 3, scale: 0.97, transition: { duration: 0.08 } }}
-          transition={{ duration: 0.45, ease, delay: scrolled ? STAGGER * links.length : 0 }}
+          transition={{ duration: duration.base, ease: ease.out, delay: scrolled ? STAGGER * links.length : 0 }}
           style={{ x: "-50%" }}
           inert={!scrolled}
         >

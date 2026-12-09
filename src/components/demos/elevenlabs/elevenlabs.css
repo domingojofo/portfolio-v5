@@ -34,7 +34,7 @@
 .el-main {
   position: absolute; top: 0; bottom: 0; right: 0;
   left: var(--el-nav);
-  transition: left .45s cubic-bezier(.22, 1, .36, 1);
+  transition: left .45s var(--ease-out);
 }
 .el-tabs {
   position: absolute; left: 18px; top: 18px;
@@ -131,7 +131,7 @@
   overflow: hidden;
   border: .75px solid rgb(125 135 155 / .2); border-radius: 4px;
   background: #fff;
-  transition: width .45s cubic-bezier(.22, 1, .36, 1);
+  transition: width .45s var(--ease-out);
 }
 .el-nav > * { position: absolute; }
 .el-logo { left: 0; top: 9px; width: 197.25px; height: 31.5px; overflow: hidden; transition: opacity .2s ease; }
@@ -141,7 +141,7 @@
   display: grid; place-items: center;
   width: 28.5px; height: 28.5px; padding: 0; border: 0; border-radius: 6px;
   background: #f2f2f3; color: #000;
-  transition: left .45s cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+  transition: left .45s var(--ease-out), background-color .2s ease;
 }
 .el-toggle:hover { background: #e6e6e8; }
 .el-create-wrap { left: 9px; right: 9px; top: 55.5px; }

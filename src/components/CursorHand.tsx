@@ -1,5 +1,6 @@
 "use client";
 
+import { inView } from "motion/react";
 import { useEffect, useRef } from "react";
 
 // The closing section's left hand (Figma "Left hand — spaced uniform cursors"): 59 navy arrow
@@ -185,14 +186,12 @@ export function CursorHand() {
     ro.observe(section);
     if (reduce) return () => ro.disconnect();
 
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting || introStart !== null) return;
+    const stopWatch = inView(section, () => {   // once a third of the footer is uncovered (before the words)
+      if (introStart !== null) return;
       introStart = performance.now();
       section.classList.add("is-in");
       kick();
-      io.disconnect();
-    }, { threshold: 0.3 });   // once a third of the footer is uncovered (before the words)
-    io.observe(section);
+    }, { amount: 0.3 });
 
     const onMove = (e: PointerEvent) => {
       const r = section.getBoundingClientRect();
@@ -204,7 +203,7 @@ export function CursorHand() {
     section.addEventListener("pointerleave", onLeave);
     return () => {
       ro.disconnect();
-      io.disconnect();
+      stopWatch();
       cancelAnimationFrame(raf);
       section.removeEventListener("pointermove", onMove);
       section.removeEventListener("pointerleave", onLeave);
