@@ -30,12 +30,12 @@
 .ans-phone .ans-screen { aspect-ratio: 390 / 844; border-radius: 32px 32px 0 0; }
 .ans-cam {
   position: absolute; inset: 0;
-  transition: transform 1.1s cubic-bezier(.65, 0, .35, 1);
+  transition: transform 1.1s var(--ease-in-out);
 }
 .ans-cam iframe {
   position: absolute; left: var(--ans-x, 0); top: 0;
   border: 0;
   transform: scale(var(--ans-s, 0)); transform-origin: 0 0;
   pointer-events: none;
-  transition: left 1.1s cubic-bezier(.65, 0, .35, 1);   /* the pan to the donut and back */
+  transition: left 1.1s var(--ease-in-out);   /* the pan to the donut and back */
 }

@@ -7,6 +7,17 @@
   --ink: #1D344A;
   --hl: #F8651B;          /* logo orange */
 
+  /* Motion (twins in src/lib/motion.ts: change both) */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);       /* the house curve: entrances, hovers, most transitions */
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);     /* sheets, drawers, weighty physical moves */
+  --ease-in: cubic-bezier(.55, 0, .75, .3);       /* leaving */
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);    /* from one resting place to another */
+  --ease-pop: cubic-bezier(.34, 1.56, .64, 1);    /* a small overshoot */
+  --dur-fast: .2s;        /* colour, opacity, small state changes */
+  --dur-base: .45s;       /* UI moving a short way */
+  --dur-slow: .7s;        /* larger moves */
+  --dur-entrance: .8s;    /* content arriving on scroll */
+
   --serif: var(--font-gelica), Georgia, serif;
   --sans: var(--font-public-sans), system-ui, sans-serif;
 
@@ -145,7 +156,7 @@ html[data-intro="playing"] .bio { opacity: 0; }
 }
 .deck-cards {
   list-style: none; margin: 0; padding: 0;
-  transition: opacity .7s ease, translate .9s cubic-bezier(.22, 1, .36, 1);
+  transition: opacity .7s ease, translate .9s var(--ease-out);
 }
 html[data-intro="playing"] .deck-cards { opacity: 0; translate: 0 40px; }   /* rises in after the headline */
 html.fonts-loading .deck-cards { opacity: 0; }                               /* never before the headline's fonts (layout.tsx) */
@@ -164,7 +175,7 @@ html.fonts-loading .deck-cards { opacity: 0; }                               /* 
 }
 .deck-card { cursor: pointer; }
 /* Switching (ProjectCards): cards glide to their new place in the stack */
-.deck-cards.is-switching .deck-card { transition: transform .6s cubic-bezier(.22, 1, .36, 1); }   /* cards moving forward: ease-out (leaving ones get an ease-in, inline) */
+.deck-cards.is-switching .deck-card { transition: transform .6s var(--ease-out); }   /* cards moving forward: ease-out (leaving ones get an ease-in, inline) */
 /* Pixel dissolve (src/lib/pixelCard.ts): the canvas stands in for the card while it runs */
 .deck-card.px-active { background: transparent; box-shadow: none; pointer-events: none; }
 .deck-card.px-active > .deck-link { visibility: hidden; }
@@ -183,7 +194,7 @@ html.fonts-loading .deck-cards { opacity: 0; }                               /* 
   content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
   box-shadow: inset 0 0 0 2px rgb(255 255 255 / .28), inset 0 1px 0 2px rgb(255 255 255 / .18);
 }
-.deck-img :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .6s cubic-bezier(.22, 1, .36, 1); }
+.deck-img :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .6s var(--ease-out); }
 .deck-link:hover .deck-img :is(img, video) { scale: 1.02; }
 /* A cover's badge over the card (Chipp's award), bottom right; it doesn't zoom with the cover */
 .deck-img .cover-badged { position: absolute; inset: 0; display: block; }
@@ -293,7 +304,7 @@ html.fonts-loading .deck-bar { visibility: hidden; }
 }
 /* Each thumbnail comes in once the deck has scrolled a little further (ProjectCards), and again on a
    project switch (new thumbnails mount already .is-in, so the animation replays) */
-.deck-sat.is-in { opacity: 1; animation: sat-in 1.2s cubic-bezier(.22, 1, .36, 1) both; }   /* a slow, soft fade in */
+.deck-sat.is-in { opacity: 1; animation: sat-in 1.2s var(--ease-out) both; }   /* a slow, soft fade in */
 .deck-sat img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
 .deck-sat figcaption {
   position: absolute; top: 14px; right: -10px;
@@ -423,9 +434,9 @@ html:not(.deck-reached) .marquee { opacity: 0; }
 
 /* Its way in (.is-in, FooterReveal): the hand slides in toward the cursors, the lines rise one after
    another, then the buttons, then the links column by column; the cursors stream in (FooterFlock) */
-.sf-hand img { transition: opacity 1.2s cubic-bezier(.22, 1, .36, 1), translate 1.4s cubic-bezier(.22, 1, .36, 1), filter 1.2s ease; }
+.sf-hand img { transition: opacity 1.2s var(--ease-out), translate 1.4s var(--ease-out), filter 1.2s ease; }
 .sf:not(.is-in) .sf-hand img { opacity: 0; translate: calc(90 * var(--u)) calc(-30 * var(--u)); filter: blur(12px); }
-.sf-line, .sf-ctas, .sf-label, .sf-col li { transition: opacity .8s cubic-bezier(.22, 1, .36, 1), translate .9s cubic-bezier(.22, 1, .36, 1); }
+.sf-line, .sf-ctas, .sf-label, .sf-col li { transition: opacity .8s var(--ease-out), translate .9s var(--ease-out); }
 .sf:not(.is-in) :is(.sf-line, .sf-ctas, .sf-label, .sf-col li) { opacity: 0; translate: 0 24px; }
 .sf-line { display: block; }
 .sf-line:nth-child(2) { transition-delay: .1s; }
@@ -526,7 +537,7 @@ html:not(.deck-reached) .marquee { opacity: 0; }
   width: var(--hw); height: auto;
   rotate: 15deg;
   pointer-events: none;
-  transition: opacity 1.2s ease, filter 1.4s cubic-bezier(.22, 1, .36, 1), translate 1.4s cubic-bezier(.22, 1, .36, 1);
+  transition: opacity 1.2s ease, filter 1.4s var(--ease-out), translate 1.4s var(--ease-out);
 }
 .closing-art:not(.is-in) .closing-hand { opacity: 0; filter: blur(14px); translate: calc(40 * var(--u)) 0; }
 .closing-cursors { position: absolute; z-index: 3; pointer-events: none; }
@@ -569,7 +580,7 @@ html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in,
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform .25s cubic-bezier(.22,1,.36,1);
+  transition: transform .25s var(--ease-out);
 }
 .name-photo {
   position: absolute;
@@ -583,7 +594,7 @@ html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in,
   opacity: 0;
   transform: translateY(6px) scale(.96);
   transform-origin: bottom left;
-  transition: opacity .2s ease, transform .3s cubic-bezier(.22,1,.36,1);
+  transition: opacity .2s ease, transform .3s var(--ease-out);
   pointer-events: none;
 }
 .name:hover::after, .name:focus-visible::after { transform: scaleX(1); }
@@ -842,7 +853,7 @@ html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in,
 }
 .modal-panel:focus { outline: none; }
 /* Growing out of a card: the content waits for the sheet to land, then fades up */
-.modal-panel .modal-scroll, .modal-panel .modal-close { transition: opacity .28s ease, translate .38s cubic-bezier(.22, 1, .36, 1); }
+.modal-panel .modal-scroll, .modal-panel .modal-close { transition: opacity .28s ease, translate .38s var(--ease-out); }
 .modal-panel:not([data-landed]) .modal-scroll { opacity: 0; translate: 0 8px; }
 .modal-panel:not([data-landed]) .modal-close { opacity: 0; }   /* focused on open for keyboard users; no ring around the sheet */
 .modal-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
@@ -862,7 +873,7 @@ html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in,
   color: rgb(29 52 74 / .8);
   box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .19);
   cursor: pointer;
-  transition: transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  transition: transform .2s var(--ease-out), background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
 .modal-close:hover, .modal-close:focus-visible {
   transform: translateY(-2px);
@@ -898,7 +909,7 @@ html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in,
    mid-fade. The nav content fades in with them. */
 .edge-fx {
   position: absolute; left: 0; right: 0; height: 100%;
-  transition: height .6s cubic-bezier(.22,1,.36,1);
+  transition: height .6s var(--ease-out);
 }
 .edge-blur--top    .edge-fx { top: 0; }
 .edge-blur--bottom .edge-fx { bottom: 0; }
@@ -1199,7 +1210,7 @@ html[data-intro="playing"] .mobile-bar { opacity: 0; pointer-events: none; }
   display: flex;
   align-items: center;
   gap: 16px;
-  transition: opacity .5s ease .15s, translate .55s cubic-bezier(.22, 1, .36, 1);
+  transition: opacity .5s ease .15s, translate .55s var(--ease-out);
 }
 
 html[data-intro="playing"] .tb { opacity: 0; pointer-events: none; }
@@ -1207,9 +1218,9 @@ html[data-intro="playing"] .tb { opacity: 0; pointer-events: none; }
    (Toolbar, html.nav-away), and while the project cards fill the screen (ProjectCards,
    html.deck-focus); it slides back up after. The blur strip behind it shrinks to the highlights
    ticker's peek, so the ticker shows under it and the project text above stays sharp. */
-html:is(.nav-away, .deck-focus) .tb { translate: -50% calc(100% + 40px); opacity: 0; pointer-events: none; transition: translate .45s cubic-bezier(.55, 0, .75, .3), opacity .3s ease .1s; }
-html:is(.nav-away, .deck-focus) :is(.dock, .mobile-bar) { translate: 0 calc(100% + 40px); opacity: 0; pointer-events: none; transition: translate .45s cubic-bezier(.55, 0, .75, .3), opacity .3s ease .1s; }
-.dock, .mobile-bar { transition: opacity .5s ease .15s, translate .55s cubic-bezier(.22, 1, .36, 1); }
+html:is(.nav-away, .deck-focus) .tb { translate: -50% calc(100% + 40px); opacity: 0; pointer-events: none; transition: translate .45s var(--ease-in), opacity .3s ease .1s; }
+html:is(.nav-away, .deck-focus) :is(.dock, .mobile-bar) { translate: 0 calc(100% + 40px); opacity: 0; pointer-events: none; transition: translate .45s var(--ease-in), opacity .3s ease .1s; }
+.dock, .mobile-bar { transition: opacity .5s ease .15s, translate .55s var(--ease-out); }
 html.nav-away .edge-blur--bottom { --edge-h: 0px; }   /* no nav to back: nothing blurs the footer's bottom edge */
 html.deck-focus .edge-blur--bottom { --edge-h: calc(var(--tk-h) / 2); }   /* the ticker's peek (none while it's hidden) */
 
@@ -1258,7 +1269,7 @@ html.nav-toolbar :is(.dock-links, .dock .menu-trigger, .mobile-bar .page-menu-bu
   color: rgb(29 52 74 / .8);
   text-decoration: none;
   cursor: pointer;
-  transition: transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease, color .2s ease, box-shadow .2s ease;
+  transition: transform .2s var(--ease-out), background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
 .tb-item:focus-visible { outline: none; }
 .tb-icon {
@@ -1281,7 +1292,7 @@ html.nav-toolbar :is(.dock-links, .dock .menu-trigger, .mobile-bar .page-menu-bu
   margin-left: -1px;
   border-radius: 50%;
   background: var(--hl);
-  transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+  transition: transform .2s var(--ease-out);
 }
 /* The dot stays put while its tile lifts: move it back down by the same 2px, on the same curve */
 .tb-item.is-selected.is-hover::after { transform: translateY(2px); }
@@ -1308,13 +1319,13 @@ html.nav-toolbar :is(.dock-links, .dock .menu-trigger, .mobile-bar .page-menu-bu
 .tb-pop-item {
   box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .19);
   opacity: 0; translate: 0 14px; scale: .92;
-  transition: opacity .2s ease, translate .3s cubic-bezier(.55, 0, .75, .3), scale .3s ease, transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+  transition: opacity .2s ease, translate .3s var(--ease-in), scale .3s ease, transform .2s var(--ease-out), background-color .2s ease;
   transition-delay: calc(var(--i) * 30ms);
 }
 .tb-links[data-open] .tb-pop { pointer-events: auto; }
 .tb-links[data-open] .tb-pop-item {
   opacity: 1; translate: 0 0; scale: 1;
-  transition: opacity .25s ease, translate .45s cubic-bezier(.22, 1, .36, 1), scale .45s cubic-bezier(.22, 1, .36, 1), transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+  transition: opacity .25s ease, translate .45s var(--ease-out), scale .45s var(--ease-out), transform .2s var(--ease-out), background-color .2s ease;
   transition-delay: calc((1 - var(--i)) * 45ms);
 }
 .tb-pop-item:hover { transform: translateY(-2px); background: #E6E6E0; color: #1D344A; }
@@ -1497,7 +1508,7 @@ html[data-loader="on"] .preloader {
 }
 /* LineRise: each word in its own mask, rising from just below; all at once, so lines come up whole */
 .lr-w { display: inline-block; text-indent: 0; clip-path: inset(-0.15em -0.3em -0.3em -0.3em); }
-.lr-in { display: inline-block; translate: 0 105%; transition: translate .9s cubic-bezier(.22, 1, .36, 1); }
+.lr-in { display: inline-block; translate: 0 105%; transition: translate .9s var(--ease-out); }
 .lr[data-in] .lr-in { translate: 0 0; }
 .ab em { font-style: normal; }
 .ab :where(p) { margin: 0; }
@@ -1515,7 +1526,7 @@ html[data-loader="on"] .preloader {
 /* Opening: the polaroid's top sits 40% down the screen; everything else flows on below it */
 .ab-intro { position: relative; padding-top: 40svh; padding-bottom: 18px; }
 /* Polaroid (Figma 590:32299): drops in on load; the card leans toward the pointer (Polaroid.tsx) */
-.ab-polaroid { width: 185px; margin-bottom: 30px; animation: ab-drop 1s cubic-bezier(.22, 1, .36, 1) .1s both; }
+.ab-polaroid { width: 185px; margin-bottom: 30px; animation: ab-drop 1s var(--ease-out) .1s both; }
 @keyframes ab-drop { from { opacity: 0; translate: 0 -18px; rotate: -5deg; } }
 .ab-polaroid-card {
   --px: 0; --py: 0;
@@ -1526,7 +1537,7 @@ html[data-loader="on"] .preloader {
 .ab-polaroid-card img { display: block; width: 100%; height: auto; aspect-ratio: 173 / 182; object-fit: cover; border-radius: 3px; }
 .ab-intro .ab-title { max-width: 456px; }
 /* Subtle on-load rise for the copy under the headline (the headline plays the word reveal) */
-.ab-rise { margin-top: 24px; animation: ab-rise .9s cubic-bezier(.22, 1, .36, 1) .55s both; }
+.ab-rise { margin-top: 24px; animation: ab-rise .9s var(--ease-out) .55s both; }
 .ab-rise > .ab-stats { margin-top: var(--g); }
 .ab-rise { animation: none; }   /* its text rises line by line (LineRise) */
 @keyframes ab-rise { from { opacity: 0; translate: 0 14px; } }
@@ -1578,7 +1589,7 @@ html[data-loader="on"] .preloader {
 .ab-print {
   flex: none; width: 400px; padding: 6px; border-radius: 6px; background: #fff;
   box-shadow: 0 10px 28px rgb(23 31 23 / .14);
-  rotate: var(--r); transition: rotate .5s cubic-bezier(.22, 1, .36, 1), translate .5s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+  rotate: var(--r); transition: rotate .5s var(--ease-out), translate .5s var(--ease-out), box-shadow .3s ease;
 }
 .ab-print:hover { rotate: 0deg; translate: 0 -6px; box-shadow: 0 18px 40px rgb(23 31 23 / .2); }
 .ab-print img { display: block; width: 100%; aspect-ratio: 388 / 247; object-fit: cover; border-radius: 3px; }
@@ -1589,7 +1600,7 @@ html[data-loader="on"] .preloader {
 .ab-talks li { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 46px; padding: 4px 0 12px; border-bottom: 1px solid rgb(29 52 74 / .1); }
 .ab-talks li > :first-child { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.2; }
 .ab-talks li > :last-child { flex: none; max-width: 40%; font-size: 18px; line-height: 1.3; text-align: right; color: rgb(29 52 74 / .4); white-space: pre-line; }
-.ab-talks a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s cubic-bezier(.22, 1, .36, 1); }
+.ab-talks a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s var(--ease-out); }
 .ab-talks a:hover { background-size: 100% 1px; }
 /* Narrower: the role goes under the title */
 @media (max-width: 1279px) {
@@ -1601,7 +1612,6 @@ html[data-loader="on"] .preloader {
 .page-nav { display: none; }
 @media (min-width: 1024px) {
   .page-nav {
-    --ease-out: cubic-bezier(.22, 1, .36, 1);
     --tick: rgb(29 52 74 / .2); --tick-past: rgb(29 52 74 / .5); --frost: rgb(233 233 228 / .82);
     position: fixed; z-index: 120; top: 50%; left: 12px; transform: translateY(-50%);
     display: flex; flex-direction: column; pointer-events: none;
@@ -1709,7 +1719,7 @@ html[data-loader="on"] .preloader {
 /* Next project */
 .sp-next { display: flex; flex-direction: column; gap: 4px; padding: 40px 0 0 var(--meta); border-top: 1px solid rgb(29 52 74 / .12); color: #1D344A; text-decoration: none; }
 .sp-next-title { font-family: var(--serif); font-size: 40px; line-height: 1.1; transition: color .2s ease; }
-.sp-next-title span { display: inline-block; transition: translate .3s cubic-bezier(.22, 1, .36, 1); }
+.sp-next-title span { display: inline-block; transition: translate .3s var(--ease-out); }
 .sp-next:hover .sp-next-title { color: #F8651B; }
 .sp-next:hover .sp-next-title span { translate: 6px 0; }
 .modal-body:has(.story-page) { max-width: none; }

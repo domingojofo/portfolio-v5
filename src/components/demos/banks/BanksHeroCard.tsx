@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- static SVG background */
 
+import { inView } from "motion/react";
 import { useEffect, useRef } from "react";
 import "./banks-hero.css";
 
@@ -35,18 +36,16 @@ export function BanksHeroCard() {
       });
     };
 
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible && !anim) start();
-      if (!anim || still) return;
-      if (visible) anim.play();
-      else anim.pause();
-    }, { rootMargin: "200px" });
-    io.observe(card);
+    const stopWatch = inView(card, () => {
+      visible = true;
+      if (!anim) start();
+      else if (!still) anim.play();
+      return () => { visible = false; if (anim && !still) anim.pause(); };
+    }, { margin: "200px" });
 
     return () => {
       cancelled = true;
-      io.disconnect();
+      stopWatch();
       anim?.destroy();
     };
   }, []);

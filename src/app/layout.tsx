@@ -71,8 +71,8 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: fontsScript }} />
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
         <script dangerouslySetInnerHTML={{ __html: navVariantScript }} />
-        {/* Without JS the word reveal never runs — show headings as they are */}
-        <noscript><style>{`.rv-pending .rv-in{transform:none!important}`}</style></noscript>
+        {/* Without JS the word reveal and the scroll-in entrances never run — show it all as is */}
+        <noscript><style>{`.rv-pending .rv-in{transform:none!important}[data-scroll-in]{opacity:1!important;transform:none!important}`}</style></noscript>
       </head>
       <body>
         <DotGrid />

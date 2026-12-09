@@ -1,5 +1,6 @@
 "use client";
 
+import { inView } from "motion/react";
 import { useEffect, useRef } from "react";
 
 // The footer's cursor hand (Figma 775:35905, "Left hand — detailed uniform cursors"), alive: the
@@ -152,13 +153,11 @@ export function FooterFlock() {
     if (reduce) return () => ro.disconnect();
 
     // In: once the footer is a third uncovered (SiteFooter adds .is-in for the rest of it too)
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting || introStart !== null) return;
+    const stopWatch = inView(footer, () => {
+      if (introStart !== null) return;
       introStart = performance.now() + 250;   // just after the hand starts coming in
       kick();
-      io.disconnect();
-    }, { threshold: 0.3 });
-    io.observe(footer);
+    }, { amount: 0.3 });
 
     const onMove = (e: PointerEvent) => {
       const r = art.getBoundingClientRect();
@@ -170,7 +169,7 @@ export function FooterFlock() {
     footer.addEventListener("pointerleave", onLeave);
     return () => {
       ro.disconnect();
-      io.disconnect();
+      stopWatch();
       cancelAnimationFrame(raf);
       footer.removeEventListener("pointermove", onMove);
       footer.removeEventListener("pointerleave", onLeave);

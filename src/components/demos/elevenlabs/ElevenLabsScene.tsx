@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- static Figma assets inside a scaled scene */
 
+import { inView } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./elevenlabs-scene.css";
 
@@ -89,14 +90,12 @@ export function ElevenLabsScene() {
       generate();
     };
 
-    const io = new IntersectionObserver(([e]) => {
-      const was = visible;
-      visible = e.isIntersecting;
-      if (visible && !was) at(600, cur === "idle" ? start : cur === "typing" ? typeNext : generate);
-      if (!visible) clearTimeout(timer);
-    }, { threshold: 0.2 });
-    io.observe(el);
-    return () => { io.disconnect(); clearTimeout(timer); go.current = null; };
+    const stopWatch = inView(el, () => {
+      visible = true;
+      at(600, cur === "idle" ? start : cur === "typing" ? typeNext : generate);
+      return () => { visible = false; clearTimeout(timer); };
+    }, { amount: 0.2 });
+    return () => { stopWatch(); clearTimeout(timer); go.current = null; };
   }, []);
 
   // Clicking Generate inside the project card mustn't open the project

@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Project } from "@/content/projects";
+import { useScrollIn } from "@/lib/useScrollIn";
 import "./oamo-eligible.css";
 
 // OAMO deck card: the Figment brand pass (Figma "Portfolio Update 2026", 510:12089 — one ticket,
@@ -20,7 +21,7 @@ const SCRIPT: [Phase, number][] = [
 
 export function OamoEligible({ cover, live = true, eager = false }: { cover: Project["cover"]; live?: boolean; eager?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [onScreen, setOnScreen] = useState(false);
+  const onScreen = useScrollIn(ref, { once: false, amount: 0.2 });
   const [step, setStep] = useState(0);
   const [still, setStill] = useState(false);
 
@@ -34,10 +35,8 @@ export function OamoEligible({ cover, live = true, eager = false }: { cover: Pro
       el.style.setProperty("--y", `${(height - TH * s) / 2}px`);
     });
     ro.observe(el);
-    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.2 });
-    io.observe(el);
     const id = requestAnimationFrame(() => setStill(matchMedia("(prefers-reduced-motion: reduce)").matches));
-    return () => { ro.disconnect(); io.disconnect(); cancelAnimationFrame(id); };
+    return () => { ro.disconnect(); cancelAnimationFrame(id); };
   }, []);
 
   const run = live && onScreen && !still;

@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- static Figma assets inside a scaled mock screen */
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, inView, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./elevenlabs.css";
 
@@ -58,13 +58,11 @@ export function ElevenLabsCard() {
         if (visible) run();
       }, ms);
     };
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      clearTimeout(timer);
-      if (visible) run();
-    }, { threshold: 0.4 });
-    io.observe(card);
-    return () => { io.disconnect(); clearTimeout(timer); };
+    const stopWatch = inView(card, () => {
+      visible = true; clearTimeout(timer); run();
+      return () => { visible = false; clearTimeout(timer); };
+    }, { amount: 0.4 });
+    return () => { stopWatch(); clearTimeout(timer); };
   }, [auto]);
 
   // The first real click or key press hands control to the visitor
