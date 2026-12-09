@@ -1,0 +1,1735 @@
+/* =========================================================================
+   Tokens
+   ========================================================================= */
+:root {
+  --stage: #D9D9D2;       /* paper (Figma "Paper texture") */
+  --line: rgb(15 33 50 / .3);
+  --ink: #1D344A;
+  --hl: #F8651B;          /* logo orange */
+
+  --serif: var(--font-gelica), Georgia, serif;
+  --sans: var(--font-public-sans), system-ui, sans-serif;
+
+  /* Width of the project panels (breakout, after robwinters.github.io): wider than the 960px
+     text column, up to 1440px, always leaving at least 48px each side. The hero's outer grid
+     lines use the same width, so they line up with the panels' edges. */
+  --panel-w: clamp(min(960px, 100vw - 48px), 100vw - 96px, 1440px);
+
+  /* Desktop bottom dock (nav links / Menu button) height */
+  --dock: 6svh;
+
+  /* Paper grain (fine speckle + soft blotches), used by .paper and a few panels */
+  --grain:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4  0 0 0 0 .34  0 0 0 0 .25  0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--stage); scroll-behavior: smooth; }
+/* The site's pointer: the navy cursor arrow (its tip, at 4 3, is the hotspot). Links and buttons
+   keep the hand. */
+@media (hover: hover) and (pointer: fine) { html { cursor: url(/icons/cursor.svg) 4 3, auto; } }
+body {
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--sans);
+  overflow-x: clip;
+}
+a { color: inherit; }
+
+/* Dot grid (DotGrid.tsx): a fixed canvas behind the page draws the dots, the warped floor and the
+   hover glow. This CSS background is only the fallback before / without JS. */
+.dot-grid {
+  --dot-gap: 28px;                 /* must match GAP in DotGrid.tsx */
+  position: fixed; inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at center, rgb(15 33 50 / .12) 1px, transparent 1.5px);
+  background-size: var(--dot-gap) var(--dot-gap);
+}
+.dot-grid canvas { display: block; width: 100%; height: 100%; }
+.dot-grid.is-live { background: none; }   /* the canvas draws every dot (and the warped floor) */
+/* The dots wait for the hero intro: hidden while the headline animates in, then a slow fade */
+.dot-grid { transition: opacity 1.6s ease .15s; }
+html[data-intro="playing"] .dot-grid { opacity: 0; transition: none; }
+.dot-grid { display: none; }   /* hidden for now — delete this line to bring the dots back */
+
+/* Paper grain: fixed behind the whole page, so it doesn't zoom with the hero or scroll with content.
+   It sits over the dot grid, so the dots pick up the same printed texture. */
+.paper {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: .26;
+  mix-blend-mode: multiply;
+}
+
+/* =========================================================================
+   Intro state
+   <html data-intro="playing"> is set before first paint when the hero intro will play
+   (see the inline script in app/layout.tsx). Everything below defaults to the finished
+   state, so pages that skip the intro — /design, return visits — render complete at once.
+   ========================================================================= */
+
+/* =========================================================================
+   Hero ("Hey") — Figma "Hero — Final frame (1440)"
+   Headline at the top, intro copy centred above the project cards, whose cards peek 10vh up from
+   the bottom. No orange in the hero.
+   ========================================================================= */
+.hero {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 600px;
+  color: #0F2132;
+}
+.hero-title {
+  position: absolute;
+  top: 60px;
+  left: 16px; right: 16px;
+  text-align: center;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: clamp(36px, 5.35vw, 104px);   /* 77px at 1440 */
+  line-height: .95;
+  letter-spacing: -0.03em;
+}
+/* Always three lines — "Shipping Outcomes / from Thoughtfully Crafted / Products and Systems":
+   each line stays on one line, and on narrow screens the type shrinks so the longest one fits */
+.hero-title > span { white-space: nowrap; }
+.gelica-light, .gelica-xlight { font-family: var(--serif); font-style: italic; }
+.gelica-light { font-weight: 300; }
+.gelica-xlight { font-weight: 200; }
+.hero-title .rv-scr { color: rgb(15 33 50 / .35); }   /* scrambling letters: muted ink, not orange */
+
+/* Parallax layer for the intro copy (Hero.tsx moves it as you scroll, desktop) */
+.bio-drift { position: absolute; inset: 0; pointer-events: none; }
+.bio-drift .bio { pointer-events: auto; }
+
+/* Intro copy, clear of the peeking project cards */
+.bio {
+  position: absolute;
+  left: 50%;
+  bottom: calc(10svh + 56px);
+  width: min(352px, 100% - 32px);
+  translate: -50% 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.4;
+}
+html[data-intro="playing"] .bio { opacity: 0; }
+
+/* =========================================================================
+   Project cards (ProjectCards.tsx) — stack of project cards after the hero
+   The section is tucked up under the hero so the top of the stack peeks 10vh into it. Scrolling
+   brings it up to fill the screen; clicking (tabs, or a peeking card) switches the front card.
+   ========================================================================= */
+.deck {
+  --stack-top: 9svh;               /* top edge of the furthest card shown, once pinned */
+  --pause: 70svh;                  /* scrolling the deck holds still for (the stage stays pinned) */
+  position: relative;
+  height: calc(100vh + var(--pause));
+  height: calc(100svh + var(--pause));
+  margin-top: calc(-10svh - var(--stack-top));
+  pointer-events: none;            /* the transparent stage mustn't block the hero's copy */
+}
+/* Under the edge blurs (100+) like the rest of the page; the tabs live outside it, above the blur */
+/* The stage reaches --lift above the screen (it still pins at the same moment): the warp can lift
+   the cards above the stage's normal top edge, and overflow: hidden would clip them there. It
+   stays hidden so cards sliding out the bottom don't lengthen the page. */
+.deck { --lift: 30svh; display: flow-root; }   /* flow-root: the stage's negative margin mustn't merge with the deck's own */
+.deck-stage {
+  position: sticky; top: calc(-1 * var(--lift)); z-index: 1;
+  height: calc(100svh + var(--lift));
+  margin-top: calc(-1 * var(--lift));
+  overflow: hidden;
+}
+.deck-cards {
+  list-style: none; margin: 0; padding: 0;
+  transition: opacity .7s ease, translate .9s cubic-bezier(.22, 1, .36, 1);
+}
+html[data-intro="playing"] .deck-cards { opacity: 0; translate: 0 40px; }   /* rises in after the headline */
+html.fonts-loading .deck-cards { opacity: 0; }                               /* never before the headline's fonts (layout.tsx) */
+.deck-card {
+  position: absolute;
+  left: 50%;
+  /* front card: below the stack, two even steps deep (--stack-y, set by ProjectCards) */
+  top: calc(var(--lift) + var(--stack-top) + var(--stack-y, 120px));
+  /* Taller and narrower (portrait-leaning): fits between the stack above and the tabs below, and
+     scales straight down to a phone's width */
+  width: var(--card-w, min(500px, 70vw, calc((100svh - 300px) * .9)));   /* ProjectCards sizes the group to 95vh */
+  transform-origin: 50% 0;
+  border-radius: 10px;
+  pointer-events: auto;
+  will-change: transform;
+}
+.deck-card { cursor: pointer; }
+/* Switching (ProjectCards): cards glide to their new place in the stack */
+.deck-cards.is-switching .deck-card { transition: transform .6s cubic-bezier(.22, 1, .36, 1); }   /* cards moving forward: ease-out (leaving ones get an ease-in, inline) */
+/* Pixel dissolve (src/lib/pixelCard.ts): the canvas stands in for the card while it runs */
+.deck-card.px-active { background: transparent; box-shadow: none; pointer-events: none; }
+.deck-card.px-active > .deck-link { visibility: hidden; }
+.px-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+.deck-link {
+  display: block; color: #0F2132; text-decoration: none; border-radius: inherit;
+  /* leans toward the cursor (ProjectCards sets --tilt-x / --tilt-y, -1…1) */
+  transform: perspective(1400px) rotateY(calc(var(--tilt-x, 0) * -7deg)) rotateX(calc(var(--tilt-y, 0) * 6deg));
+  transform-origin: 50% 50%;
+}
+.deck-link:focus-visible { outline: 2px solid #0F2132; outline-offset: 4px; }
+.deck[data-sized] .deck-img { aspect-ratio: auto; height: var(--img-h); }
+.deck-img { position: relative; display: block; aspect-ratio: 5 / 4; border-radius: 10px; overflow: hidden; background: #ECECE8; }
+/* Glass edge: a 2px light stroke just inside the card, with a brighter top */
+.deck-img::after {
+  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / .28), inset 0 1px 0 2px rgb(255 255 255 / .18);
+}
+.deck-img :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale .6s cubic-bezier(.22, 1, .36, 1); }
+.deck-link:hover .deck-img :is(img, video) { scale: 1.02; }
+/* A cover's badge over the card (Chipp's award), bottom right; it doesn't zoom with the cover */
+.deck-img .cover-badged { position: absolute; inset: 0; display: block; }
+.deck-img .cover-badge { position: absolute; bottom: 20px; height: auto; object-fit: contain; filter: drop-shadow(0 6px 14px rgb(0 0 0 / .18)); }
+.deck-img .cover-badge.is-right { right: 20px; width: clamp(124px, 31%, 220px); }   /* the award */
+.deck-img .cover-badge.is-left { left: 20px; width: clamp(76px, 18%, 128px); }      /* the mascot */
+.deck-link:hover .deck-img .cover-badge { scale: 1; }
+
+/* Under the stack (ProjectCards), 1inch-style: the project in front on the left; the counter and
+   "Open project" on the right, out at the page's edges. Hidden until ProjectCards has placed it
+   (it'd flash at the top of the stage on load), and while the intro or the fonts are still loading. */
+.deck-bar {
+  position: absolute;
+  z-index: 10;                     /* above the cards, so one sliding out passes under it */
+  left: 24px; right: 24px; top: 0;
+  display: flex; flex-direction: column; gap: 16px;   /* stacked under the cards (iPad, phones) */
+  color: #1D344A;
+  pointer-events: none;
+}
+.deck-bar > * { pointer-events: auto; }
+.deck-bar:not([data-placed]),
+html[data-intro="playing"] .deck-bar,
+html.fonts-loading .deck-bar { visibility: hidden; }
+/* The project (Figma 646:33044…): its wordmark, then the line — a fixed height (the tallest mark
+   + three lines), content at the bottom, so the bar keeps one height between projects */
+.deck-about {
+  --lines: 3;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  max-width: 400px;
+  height: calc(32px + 12px + var(--lines) * 1.2 * 24px);
+}
+.deck-bar p { margin: 0; }
+.deck-co { display: flex; align-items: center; min-height: 24px; }
+.deck-logo { display: block; width: auto; max-width: 100%; }
+/* Gelica ExtraLight 24 at 120% line height, all in the primary navy */
+.deck-story {
+  margin-top: 12px !important;
+  font-family: var(--serif); font-weight: 200; font-size: 24px; line-height: 1.2; letter-spacing: -0.03em;
+  color: #1D344A;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines); line-clamp: var(--lines); overflow: hidden;
+}
+.deck-aside { font-family: var(--sans); font-weight: 200; }
+.deck-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; }
+/* The counter (Figma 654:33048): Public Sans Black 24, the others at half ink. The active one fills
+   with full ink from the top over its hold (1inch's countdown); then the next project comes up */
+.deck-count { display: flex; gap: 16px; }
+.deck-count button {
+  position: relative;
+  border: 0; padding: 0;
+  background: none;
+  font: inherit; font-size: 24px; font-weight: 900; line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(29 52 74 / .5);
+  cursor: pointer;
+  transition: color .3s ease;
+}
+.deck-count button:hover { color: rgb(29 52 74 / .75); }
+.deck-count button[aria-current] { cursor: default; }
+.deck-count button:focus-visible { outline: 2px solid #1D344A; outline-offset: 4px; border-radius: 4px; }
+.deck-timer {
+  position: absolute; inset: 0; z-index: 1;
+  color: #1D344A;
+  clip-path: inset(0 0 100% 0);
+  animation: deck-fill linear both paused;
+}
+.deck-timer[data-run] { animation-play-state: running; }
+@keyframes deck-fill { to { clip-path: inset(0 0 0 0); } }
+/* View project (Figma 214:114698): navy key, light-blue edge (thicker at the bottom), soft inner top light */
+.deck-open {
+  display: flex; align-items: center;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid rgb(126 182 250 / .3); border-bottom-width: 4px;
+  background: #1D344A; color: #fff;
+  box-shadow: inset 0 1px 1px 0 rgb(255 255 255 / .2), 0 1px 2px 0 rgb(0 0 0 / .2);
+  font-weight: 600; font-size: 18px; line-height: 20px; text-decoration: none; white-space: nowrap;
+  transition: background-color .2s ease, translate .15s ease, border-bottom-width .15s ease;
+}
+.deck-open:hover { background: #22405b; }
+.deck-open:active { translate: 0 3px; border-bottom-width: 1px; }   /* the key presses down onto its edge */
+
+/* Wide screens: three columns — the project | the stack | the counter and "View project" — each side
+   kept to the space beside the cards, 8px from them (ProjectCards, COLS_MIN), at the bottom of the
+   screen: the counter's row a little below the front card's bottom edge, the project text ending level
+   with it. */
+@media (min-width: 1200px) {
+  .deck-bar {
+    --side: calc((100vw - var(--card-w, 560px)) / 2 - 24px - 8px);
+    flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 0;
+  }
+  .deck-about { width: min(400px, var(--side)); max-width: none; justify-content: flex-start; }   /* never into the middle column; the wordmark at its top (the front card ends level with it) */
+  .deck-controls { width: var(--side); flex-wrap: wrap; justify-content: flex-end; gap: 8px 16px; }   /* right-aligned; narrow: "View project" wraps under */
+}
+.deck-open:focus-visible { outline: 2px solid #0F2132; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .deck-timer { animation: none; clip-path: none; } }
+
+/* Thumbnails floating around the deck for the project in front (desktop) */
+.deck-sat {
+  position: absolute;
+  width: clamp(140px, 13vw, 200px);
+  margin: 0;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--stage);
+  box-shadow: 0 4px 12px rgb(15 33 50 / .06);
+  opacity: 0;
+}
+/* Each thumbnail comes in once the deck has scrolled a little further (ProjectCards), and again on a
+   project switch (new thumbnails mount already .is-in, so the animation replays) */
+.deck-sat.is-in { opacity: 1; animation: sat-in 1.2s cubic-bezier(.22, 1, .36, 1) both; }   /* a slow, soft fade in */
+.deck-sat img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 4px; }
+.deck-sat figcaption {
+  position: absolute; top: 14px; right: -10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #1D344A; color: var(--stage);
+  font-size: 12px;
+}
+/* Two left, two right, square to the page (no rotation). On short screens the lower two
+   would meet the project text, so they're left out. ProjectCards nudges each one a little
+   (--jx / --jy) every time a project comes to the front, so they fade in nearby, never quite the same. */
+.deck-sat { translate: var(--jx, 0px) var(--jy, 0px); }
+.deck-sat-1 { left: 10vw; top: calc(var(--lift) + 14svh); }
+.deck-sat-2 { left: 6vw;  top: calc(var(--lift) + 42svh); animation-delay: .15s; }
+.deck-sat-3 { right: 9vw; top: calc(var(--lift) + 18svh); animation-delay: .3s; }
+.deck-sat-4 { right: 6vw; top: calc(var(--lift) + 44svh); animation-delay: .45s; }
+.deck-sats { display: none; }   /* the floating thumbnails are off for now */
+@media (max-height: 860px) { .deck-sat-2, .deck-sat-4 { display: none; } }
+@keyframes sat-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* =========================================================================
+   Highlights ticker (Highlights.tsx) — a dark band along the bottom of the project cards' screen
+   (the work above it), peeking up under the work; it scrolls away with it
+   ========================================================================= */
+/* It follows the deck's stage in the section, its natural place the section's very end. Sticky
+   with a negative bottom, it holds half out of the screen while the deck pins; as the deck ends it
+   scrolls up whole, and the footer comes up from under it. Shown once the deck is reached. */
+html { --tk-h: 0px; }   /* the highlights ticker's height — 0 while it's hidden (was calc(80px + clamp(16px, 2.4svh, 22px))) */
+.marquee {
+  position: sticky; bottom: calc(var(--tk-h) / -2); z-index: 11;   /* over cards sliding out */
+  margin-top: calc(var(--pause) - var(--tk-h) / 2);
+  margin-bottom: calc(var(--tk-h) / -2);   /* half below the section: it rises only as the stage does */
+  display: flex; align-items: center;
+  height: var(--tk-h); box-sizing: border-box;
+  padding: 40px 0;
+  overflow: hidden;
+  background: #0F2132;
+  pointer-events: auto;
+  transition: opacity .4s ease;
+}
+html:not(.deck-reached) .marquee { opacity: 0; }
+.marquee-track { display: flex; width: max-content; animation: marquee 60s linear infinite; }
+.marquee-group { display: flex; margin: 0; padding: 0; list-style: none; }
+.marquee-group li { display: flex; align-items: center; gap: 24px; padding-left: 24px; }
+.marquee-group span {
+  font-family: var(--serif); font-weight: 300;
+  font-size: clamp(16px, 2.4svh, 22px); line-height: 1; text-transform: uppercase; white-space: nowrap;
+  color: #D9D9D2;
+}
+.marquee-sep { display: block; flex: none; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Giant words (Figma: Gelica ExtraLight 202.8px at 1440, −4% tracking): "Relentless" starts at
+   37vw, "Collaboration" just off the left edge */
+/* =========================================================================
+   Closing section (Closing.tsx) — Figma "Hero — Final frame (1440)": the giant words, the marble
+   hand and the cursor hand (CursorHand.tsx). .closing-art is the frame (1440 × 1094, the ticker
+   above it left out): --u is one frame px, scaled to the width — or, where that would be too tall,
+   to fit the whole footer in 95svh (a little of the ticker shows above it). The hands meet at the
+   screen's centre: the marble fingertip (frame 678, 510) sits there, the hand 1.2× the frame's
+   size (and always long enough to run off the right edge); the cursor rows run on to the left
+   edge. The words are 1.3× the frame's: "Relentlessly" to the right, "Collaborative" resting on
+   the bottom.
+   ========================================================================= */
+/* =========================================================================
+   Footer (SiteFooter.tsx) — Figma 775:35903 (1570 × 684). Navy. The pitch and the link columns on
+   the left in their own px; the art (the cursor hand and the marble hand, each at its angle) laid
+   out in frame px from the right edge, scaled by --u; the highlights ticker along the bottom.
+   ========================================================================= */
+.sf {
+  --u: clamp(.6px, 100vw / 1570, 1.2px);
+  position: relative; overflow: clip;
+  background: #0A141E; color: #fff;
+}
+.sf-main { position: relative; min-height: max(560px, calc(617 * var(--u))); padding: 59px 66px 72px; box-sizing: border-box; }
+/* Web: the footer fills the screen — the main part takes what the ticker (66px) leaves, the pitch at
+   the top and the link columns pushed to the bottom */
+@media (min-width: 1024px) {
+  .sf-main { display: flex; flex-direction: column; min-height: max(560px, calc(100svh - 66px)); }
+  .sf-main .sf-cols { margin-top: auto; padding-top: 72px; }
+}
+.sf p, .sf ul, .sf h2 { margin: 0 !important; padding: 0; }
+.sf ul { list-style: none; }
+
+/* Art: each piece's centre at its frame point, measured from the frame's right edge (x 1570). The
+   cursor hand is FooterFlock's canvas, over the whole box (its cursors placed the same way). */
+.sf-inner { position: relative; will-change: transform; }
+.sf-art { position: absolute; inset: 0; pointer-events: none; }
+.sf-flock { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sf-hand { position: absolute; translate: -50% -50%; }
+.sf-hand {   /* the marble hand: a 720 × 397 crop, turned 34.46° */
+  left: calc(100% + (1434.64 - 1570) * var(--u)); top: calc(385.89 * var(--u));   /* box 1025, 18, 819 × 735 */
+  width: calc(719.945 * var(--u)); height: calc(397.479 * var(--u));
+  rotate: 34.46deg; overflow: hidden;
+}
+.sf-hand img { position: absolute; left: -86.34%; top: -81.58%; width: 181.08%; height: 213.02%; max-width: none; }
+
+/* The pitch */
+.sf-pitch { position: relative; display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
+.sf-title { display: flex; flex-direction: column; font-family: var(--sans); font-weight: 200; font-size: 64px; line-height: normal; letter-spacing: -.04em; color: #fff; }
+.sf-line { white-space: nowrap; }
+.sf-title em { font-family: var(--serif); font-style: italic; font-weight: 200; color: #D8D8D1; }
+.sf-ctas { display: flex; flex-wrap: wrap; gap: 24px; }
+.sf-btn {
+  display: inline-flex; align-items: center; padding: 12px 16px; border-radius: 6px;
+  border: 1px solid rgb(251 251 251 / .6); border-bottom-width: 2px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .2);
+  font-family: var(--sans); font-weight: 600; font-size: 16px; line-height: 20px; white-space: nowrap;
+  color: #D9D9D2; text-decoration: none;
+  transition: translate .12s ease, background-color .2s ease, color .2s ease;
+}
+.sf-btn.is-solid { background: #D9D9D2; color: #0A141E; }
+.sf-btn:hover { translate: 0 1px; }
+.sf-btn:not(.is-solid):hover { background: rgb(217 217 210 / .08); }
+.sf-btn:focus-visible, .sf-cols a:focus-visible { outline: 2px solid #D9D9D2; outline-offset: 3px; }
+
+/* The link columns */
+.sf-cols { position: relative; display: flex; gap: 100px; margin-top: 116px; padding-left: 9px; }
+.sf-col { display: flex; flex-direction: column; gap: 16px; }
+.sf-label { font-family: var(--sans); font-weight: 200; font-size: 14px; line-height: normal; letter-spacing: -.04em; text-transform: uppercase; color: rgb(255 255 255 / .5); }
+.sf-col ul { display: flex; flex-direction: column; gap: 8px; }
+.sf-col a, .sf-soon { font-family: var(--sans); font-weight: 400; font-size: 20px; line-height: normal; letter-spacing: -.04em; color: #fff; white-space: nowrap; }
+.sf-col a { text-decoration: underline; text-decoration-color: transparent; text-underline-position: from-font; transition: text-decoration-color .2s ease; }
+.sf-col a:hover { text-decoration-color: currentColor; }
+.sf-soon { display: inline-flex; align-items: baseline; gap: 8px; color: rgb(255 255 255 / .4); }
+.sf-soon small { font-size: 12px; font-weight: 300; letter-spacing: .04em; text-transform: uppercase; color: rgb(255 255 255 / .4); }
+
+/* Its way in (.is-in, FooterReveal): the hand slides in toward the cursors, the lines rise one after
+   another, then the buttons, then the links column by column; the cursors stream in (FooterFlock) */
+.sf-hand img { transition: opacity 1.2s cubic-bezier(.22, 1, .36, 1), translate 1.4s cubic-bezier(.22, 1, .36, 1), filter 1.2s ease; }
+.sf:not(.is-in) .sf-hand img { opacity: 0; translate: calc(90 * var(--u)) calc(-30 * var(--u)); filter: blur(12px); }
+.sf-line, .sf-ctas, .sf-label, .sf-col li { transition: opacity .8s cubic-bezier(.22, 1, .36, 1), translate .9s cubic-bezier(.22, 1, .36, 1); }
+.sf:not(.is-in) :is(.sf-line, .sf-ctas, .sf-label, .sf-col li) { opacity: 0; translate: 0 24px; }
+.sf-line { display: block; }
+.sf-line:nth-child(2) { transition-delay: .1s; }
+.sf-ctas { transition-delay: .25s; }
+.sf-col .sf-label { transition-delay: calc(.35s + var(--c, 0) * .08s); }
+.sf-col li { transition-delay: calc(.42s + var(--c, 0) * .08s + var(--i, 0) * .05s); }
+.sf-col:nth-child(2) { --c: 1; }
+.sf-col:nth-child(3) { --c: 2; }
+.sf-col li:nth-child(2) { --i: 1; } .sf-col li:nth-child(3) { --i: 2; } .sf-col li:nth-child(4) { --i: 3; } .sf-col li:nth-child(5) { --i: 4; }
+.sf .marquee { transition: opacity 1s ease .6s; }
+.sf:not(.is-in) .marquee.marquee { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .sf .sf-hand img, .sf :is(.sf-line, .sf-ctas, .sf-label, .sf-col li), .sf .marquee { transition: none; }
+}
+
+/* The ticker, here: in the flow, along the bottom (Figma: 66 high, a hairline above, Gelica 24) */
+.sf .marquee.marquee {
+  position: relative; bottom: auto; z-index: 1; margin: 0; height: 66px; padding: 0;
+  border-top: 1px solid rgb(170 172 177 / .4); background: #0A141E; opacity: 1;
+}
+.sf .marquee-group span { font-size: 24px; line-height: .9; }
+
+@media (max-width: 1023px) {
+  /* Stacked: the art across the top, the pitch under it, the columns in two */
+  .sf { --u: min(100vw / 1000, .5px); }
+  .sf-main { min-height: 0; padding: calc(600 * var(--u)) 20px 56px; }
+  .sf-title { font-size: min(64px, 11.5vw); }
+  .sf-ctas { gap: 12px; }
+  .sf-cols { flex-wrap: wrap; gap: 40px 48px; margin-top: 64px; padding-left: 0; }
+  .sf-col a, .sf-soon { font-size: 18px; }
+  .sf .marquee-group span { font-size: 20px; }
+}
+
+/* "You're in" (YoureIn.tsx), after neutomni.com: the screen holds (sticky stage) while a gradient
+   rises from the bottom and spreads; the words are the paper's colour, so they show only where it
+   has reached behind them. --p (0–1, set on scroll) runs through the section; --g is the glow's
+   growth while the stage holds, --out its fade before the section scrolls off onto the footer. */
+.yi {
+  /* While the stage holds (--p ≈ .27–1): the glow rises until it fills the screen (.27–.72), holds,
+     then fades away (.8–.93) — all before the stage lets go and the footer comes up */
+  --g: clamp(0, calc((var(--p, 0) - .27) / .45), 1);
+  --out: clamp(0, calc((.93 - var(--p, 0)) / .13), 1);
+  position: relative; height: 340svh; }   /* no background: the page's paper and dots show through */
+.yi-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; }
+.yi-glow {
+  position: absolute; left: 50%; bottom: 0; width: 180vw; height: 160svh;
+  translate: -50% 50%;   /* its centre on the bottom edge: it rises from there */
+  scale: calc(.12 + 2.1 * var(--g));   /* up to past the top of the screen */
+  opacity: min(clamp(0, calc(var(--g) * 4), 1), var(--out));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #1D344A 0%, #2B5079 38%, #5F8AB5 62%, #A9C2DA 82%, rgb(217 217 210 / 0) 100%);
+  will-change: scale;
+}
+.yi-words {
+  position: relative; margin: 0; display: flex; flex-direction: column; align-items: center;
+  color: var(--stage); text-align: center;
+  translate: 0 calc((1 - var(--g)) * 6svh);   /* drifts up a touch as it's uncovered */
+  opacity: min(clamp(0, calc(var(--g) * 3), 1), var(--out));   /* never left on bare paper (its texture would show it) */
+}
+.yi-sans { font-family: var(--sans); font-weight: 400; font-size: 96px; line-height: 1.05; letter-spacing: -.02em; }
+.yi-serif { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 128px; line-height: 1.05; letter-spacing: -.02em; }
+@media (max-width: 1023px) {
+  .yi { height: 300svh; }
+  .yi-sans { font-size: min(96px, 12vw); }
+  .yi-serif { font-size: min(128px, 15.5vw); }
+}
+
+.closing {
+  --u: min(100vw / 1440, (95svh - var(--tk-h) / 2) / 1094);
+  position: relative; color: #1D344A; overflow: clip;
+  padding-top: calc(var(--tk-h) / 2);   /* the ticker's lower half hangs over the footer's top */   /* the nav steps away here: "Collaborative" sits on the bottom edge */
+}
+.closing-art { position: relative; height: calc(1094 * var(--u)); will-change: transform; }
+
+/* Gelica ExtraLight 202.8px, −4% tracking: "Relentlessly" top right, "Collaborative" bottom left */
+.giant {
+  position: absolute; inset: 0; z-index: 1; margin: 0;
+  font-family: var(--serif); font-weight: 200;
+  font-size: calc(.975 * 202.8 * var(--u)); line-height: 1; letter-spacing: -0.04em;   /* 75% of the earlier 1.3× */
+  color: #1D344A;
+  pointer-events: none;
+}
+.giant > span { position: absolute; white-space: nowrap; }
+.giant br { display: none; }
+.giant > span:first-child { right: calc(28 * var(--u)); top: calc(40 * var(--u)); }
+.giant > span:last-child { left: calc(17 * var(--u)); bottom: calc(14 * var(--u)); }   /* just clear of the bottom edge */
+.giant .rv-scr { color: rgb(15 33 50 / .35); }
+@media (max-width: 1023px) { .giant { font-size: calc(.9 * 202.8 * var(--u)); } }
+
+/* The marble hand, turned 15° as in the frame; it comes in out of a blur (Linear-style) with the cursors */
+.closing-hand {
+  /* 1.5× about the fingertip, or wider if needed so the forearm's cut end runs well past the right
+     edge (its box runs 1.0908× its width beyond the fingertip; the fingertip sits .0831 / .1311 of it
+     in from its corner) */
+  --hw: max(1440 * var(--u), (50vw + 220px) * 1.0908);
+  position: absolute; z-index: 2;
+  left: calc(50% - .0831 * var(--hw)); top: calc(510 * var(--u) - .1311 * var(--hw));
+  width: var(--hw); height: auto;
+  rotate: 15deg;
+  pointer-events: none;
+  transition: opacity 1.2s ease, filter 1.4s cubic-bezier(.22, 1, .36, 1), translate 1.4s cubic-bezier(.22, 1, .36, 1);
+}
+.closing-art:not(.is-in) .closing-hand { opacity: 0; filter: blur(14px); translate: calc(40 * var(--u)) 0; }
+.closing-cursors { position: absolute; z-index: 3; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .closing-hand { transition: none; } .closing-art .closing-hand { opacity: 1; filter: none; translate: none; } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }
+
+/* =========================================================================
+   Word reveal ("Relentlessly Collaborative") — see src/lib/reveal.ts
+   Each word is masked by clip-path (not overflow, which would move the inline-block's baseline)
+   and drops in from just above its slot, small, then grows from its top centre into place.
+   The mask reaches a little past the sides and bottom so descenders and wide scramble glyphs
+   aren't cut.
+   ========================================================================= */
+.rv-w { display: inline-block; clip-path: inset(-0.12em -0.3em -0.3em -0.3em); }
+.rv-in { display: inline-block; white-space: nowrap; transform-origin: 50% 0; }
+.rv-scr { color: var(--hl); }                 /* letters still scrambling */
+em .rv-scr { color: var(--ink); }             /* …in ink on the orange word */
+/* Parked out of sight until the reveal starts, so the finished text never flashes first:
+   the hero while its intro is armed (until Hero adds .is-running — after that the reveal owns the
+   words, so the rule must not snap them back when it finishes), and RevealHeading headings until
+   they mount */
+html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in,
+.rv-pending .rv-in { transform: translateY(-120%) scale(.2); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro="playing"] .hero:not(.is-running) .hero-title .rv-in, .rv-pending .rv-in { transform: none; }
+}
+
+/* "Jofo!" — underline draws in and the photo pops up on hover / focus */
+.name {
+  position: relative;
+  color: var(--hl);
+  cursor: default;
+  outline: none;
+}
+.name::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .25s cubic-bezier(.22,1,.36,1);
+}
+.name-photo {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: 112px;
+  height: 112px;
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 8px 24px rgb(15 33 50 / .18);
+  opacity: 0;
+  transform: translateY(6px) scale(.96);
+  transform-origin: bottom left;
+  transition: opacity .2s ease, transform .3s cubic-bezier(.22,1,.36,1);
+  pointer-events: none;
+}
+.name:hover::after, .name:focus-visible::after { transform: scaleX(1); }
+.name:hover .name-photo, .name:focus-visible .name-photo { opacity: 1; transform: none; }
+
+.company { white-space: nowrap; }
+.company img { display: inline-block; vertical-align: -2px; margin-right: 3px; }
+
+/* =========================================================================
+   Design page (/design)
+   ========================================================================= */
+.design { position: relative; }
+.design-inner {
+  position: relative;
+  max-width: 960px;                /* text column (after robwinters.github.io); panels break out */
+  margin: 0 auto;
+  padding: 160px 24px 200px;
+  box-sizing: content-box;
+}
+.design h1, .page h1 {
+  max-width: 720px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.design h1 { margin-bottom: 48px; }
+
+/* minmax(0, 1fr): the column never grows past the screen to fit a card's minimum width.
+   Breakout (after robwinters.github.io): the text stays in the 960px column, but the project
+   panels grow past it on wider windows, up to 1440px, always leaving at least 48px each side.
+   On narrow screens 100vw − 96px is smaller than the column, so they simply fill it. */
+.project-list {
+  width: var(--panel-w);
+  margin-left: calc((100% - var(--panel-w)) / 2);
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.project-list > li { min-width: 0; }
+/* Panels: softly rounded, 6px at 960px wide growing to 9px at 1440px */
+.project-list :is(.project-card, .td-card, .banks-card, .va-card, .chipp-card) {
+  border-radius: clamp(6px, (100vw - 96px) * .00625, 9px);
+  overflow: hidden;
+}
+/* Company intros (in the 960px text column): name and role on the left, a short summary on the right */
+.company-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  width: 100%;
+  max-width: 960px;                /* the text column, while the panels around it break out */
+  margin-inline: auto;
+  padding: 120px 0 16px;
+}
+.company-intro:first-child { padding-top: 24px; }
+.company-name { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.4vw, 34px); line-height: 1.1; }
+.company-meta { margin-top: 8px; font-size: 15px; }
+.company-summary { max-width: 520px; font-size: 17px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .company-intro { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 72px; }
+}
+.project-card { display: block; text-decoration: none; }
+.project-card img { display: block; width: 100%; height: auto; }
+.project-card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 15px;
+}
+/* Two cards side by side. Columns are weighted by each card's aspect ratio (3:2 photo, 2:3
+   portrait) so both come out the same height. */
+.project-row {
+  display: grid;
+  grid-template-columns: 1.5014fr .6667fr;
+  gap: clamp(16px, 16px + (100vw - 1056px) / 60, 24px);   /* 16px at 960px wide → 24px at 1440px */
+  align-items: start;
+}
+.project-row > * { min-width: 0; }
+@media (max-width: 640px) {
+  .project-row { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+.project-card-title { font-family: var(--serif); font-size: 20px; }
+.project-card:hover .project-card-title { color: var(--hl); }
+.muted { color: rgb(29 52 74 / .65); }
+
+/* =========================================================================
+   Simple pages: About, Reading, Writing, full project pages
+   ========================================================================= */
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 160px 24px 200px;
+  box-sizing: content-box;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.page h1 { margin-bottom: 32px; }
+.page h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 48px 0 12px; }
+.page p + p, .page ul { margin-top: 16px; }
+.page.wide { max-width: 960px; }
+
+.list { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.list li { border-bottom: 1px solid var(--line); }
+.list a, .list .row { display: flex; justify-content: space-between; gap: 24px; padding: 20px 0; text-decoration: none; }
+.list a:hover .list-title { color: var(--hl); }
+.list-title { font-family: var(--serif); font-size: 22px; }
+.list time, .list .row > .muted { flex: none; white-space: nowrap; }
+
+/* Project content (shared by the modal and the full page) */
+.project h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(32px, 4vw, 56px); line-height: 1.08; }
+.project-meta { display: flex; gap: 24px; margin: 16px 0 32px; font-size: 15px; }
+.project > :is(img, video) { display: block; width: 100%; height: auto; border-radius: 4px; }   /* the cover only — not the demo panels' images */
+.project > video { aspect-ratio: 16 / 9; object-fit: cover; background: #0b0b0b; }   /* a square loop, cropped to a wide hero */
+.project > h1 + :is(img, video, .cover-gradient, .cover-scene) { margin-top: 32px; }   /* no role / year line yet (OAMO) */
+/* GradientField cover: fills the card's image box; a wide hero in the modal */
+.cover-gradient { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(90deg, #c64a24, #ef8a4b, #f3b8a0, #c55a8b, #5f3a9c); }
+.project > .cover-gradient { height: auto; aspect-ratio: 16 / 9; border-radius: 4px; }
+.cover-scene { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; }
+.project > .cover-scene { height: auto; aspect-ratio: 16 / 9; border-radius: 4px; }
+@media (max-width: 640px) { .project > .cover-scene { aspect-ratio: 4 / 5; } }   /* room for the phone */
+.project > p { margin-top: 32px; max-width: 720px; font-size: 17px; line-height: 1.6; }
+/* Sections inside a project (Anchorage, Chipp): a Gelica subhead over its panels */
+.project-section { margin-top: 72px; }
+.project-section h2 { margin-bottom: 20px; font-family: var(--serif); font-weight: 300; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.1; }
+.project-section > * + * { margin-top: 24px; }
+.project :is(.td-card, .banks-card, .va-card, .chipp-card, .el-card, .vs-card) { border-radius: 6px; overflow: hidden; }
+.project .el-card { border: 1px solid rgb(29 52 74 / .1); }
+
+/* =========================================================================
+   Writing: sidebar of every entry + the open entry (WritingShell)
+   The sidebar is sticky and scrolls on its own; the entry scrolls with the page, under the
+   edge blur. Hiding the sidebar fades it out, then drops it from the grid so the entry centres.
+   ========================================================================= */
+.writing {
+  display: grid;
+  grid-template-columns: clamp(240px, 36%, 480px) 1fr;
+  min-height: 100svh;
+}
+.writing[data-gone="true"] { grid-template-columns: 1fr; }
+
+/* "Esc · Hide sidebar" chip, pinned top-left under the nav */
+.writing-toggle {
+  position: fixed;
+  top: 96px; left: 24px;
+  z-index: 50;
+  display: flex; align-items: center; gap: 8px;
+  height: 28px;
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--stage);
+  font: inherit; font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.writing-toggle:hover { color: var(--hl); border-color: var(--hl); }
+.writing-toggle:focus-visible { outline: 2px solid var(--hl); outline-offset: 3px; }
+.writing-toggle kbd {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgb(29 52 74 / .08);
+  font-family: inherit; font-size: 11px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.writing-sidebar {
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 148px 32px 120px 24px;
+  border-right: 1px solid var(--line);
+  /* Titles fade out as they scroll up under the chip, and at the bottom edge */
+  -webkit-mask: linear-gradient(transparent 112px, #000 148px, #000 calc(100% - 80px), transparent);
+          mask: linear-gradient(transparent 112px, #000 148px, #000 calc(100% - 80px), transparent);
+  transition: opacity .28s ease, transform .28s ease;
+}
+.writing-sidebar::-webkit-scrollbar { display: none; }
+.writing[data-open="false"] .writing-sidebar { opacity: 0; transform: translateX(-12px); }
+.writing[data-gone="true"] .writing-sidebar { display: none; }
+
+.writing-heading { display: none; }     /* phone only — on desktop the entry title is the heading */
+.writing-list { list-style: none; padding: 0; }
+.writing-item { display: flex; align-items: flex-start; gap: 10px; padding: 14px 0; text-decoration: none; }
+.writing-item:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.writing-arrow { flex: none; margin-top: 6px; font-size: 9px; color: var(--hl); opacity: 0; transition: opacity .2s; }
+.writing-item[aria-current="page"] .writing-arrow { opacity: 1; }
+.writing-item-title {
+  display: block;
+  font-family: var(--serif); font-size: 20px; line-height: 1.2;
+  color: rgb(29 52 74 / .55);
+  transition: color .2s;
+}
+.writing-item:hover .writing-item-title,
+.writing-item[aria-current="page"] .writing-item-title { color: var(--ink); }
+.writing-item-meta { display: flex; gap: 8px; margin-top: 6px; font-size: 12px; color: rgb(29 52 74 / .5); }
+.writing-item[aria-current="page"] .writing-item-meta { color: rgb(29 52 74 / .75); }
+
+/* The entry: left-aligned beside the sidebar, centred once it's gone */
+.writing-main { min-width: 0; padding: 148px 48px 200px; }
+.writing-back { display: none; }
+.writing-entry { max-width: 680px; }
+.writing[data-gone="true"] .writing-entry { margin-inline: auto; }
+.writing-entry h1 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 3.6vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.writing-entry-meta { display: flex; gap: 8px; margin: 16px 0 48px; font-size: 14px; }
+
+.writing-prose { font-size: 18px; line-height: 1.75; overflow-wrap: break-word; }
+.writing-prose > * + * { margin-top: 1.2em; }
+.writing-prose h2, .writing-prose h3 { font-family: var(--serif); font-weight: 400; line-height: 1.2; margin-top: 1.8em; }
+.writing-prose h2 { font-size: 30px; }
+.writing-prose h3 { font-size: 24px; }
+.writing-prose h2 + *, .writing-prose h3 + * { margin-top: .6em; }
+.writing-prose ul, .writing-prose ol { padding-left: 1.3em; }
+.writing-prose li + li { margin-top: .4em; }
+.writing-prose a { text-decoration-color: var(--hl); text-underline-offset: 3px; }
+.writing-prose a:hover { color: var(--hl); }
+.writing-prose blockquote { padding-left: 1.2em; border-left: 2px solid var(--hl); font-style: italic; }
+.writing-prose hr { border: 0; border-top: 1px solid var(--line); margin-block: 2.4em; }
+.writing-prose img { display: block; max-width: 100%; height: auto; }
+.writing-prose code { font-size: .9em; }
+
+/* =========================================================================
+   Project modal
+   ========================================================================= */
+/* Almost full screen (after aaronchartrand.me): a rounded sheet with a light stroke, 16px from the
+   screen edge, over a light wash of the page. The content scrolls inside the sheet, in our single
+   column; the close button stays put in the top-right corner. */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  z-index: 200;                     /* above the edge blur strips (100) */
+  padding: 16px;
+  background: rgb(217 217 210 / .6);
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
+}
+.modal-panel {
+  position: relative;
+  height: 100%;
+  border: 1px solid rgb(29 52 74 / .12);
+  border-radius: 16px;
+  background: var(--stage);
+  overflow: hidden;
+}
+.modal-panel:focus { outline: none; }
+/* Growing out of a card: the content waits for the sheet to land, then fades up */
+.modal-panel .modal-scroll, .modal-panel .modal-close { transition: opacity .28s ease, translate .38s cubic-bezier(.22, 1, .36, 1); }
+.modal-panel:not([data-landed]) .modal-scroll { opacity: 0; translate: 0 8px; }
+.modal-panel:not([data-landed]) .modal-close { opacity: 0; }   /* focused on open for keyboard users; no ring around the sheet */
+.modal-scroll { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.modal-body { max-width: 1040px; margin: 0 auto; padding: 25vh 40px 96px; }   /* the content starts a quarter of the way down */
+
+/* Close: a paper tile like the floating nav's, with the same lift on hover */
+.modal-close {
+  position: absolute;
+  top: 16px; right: 16px;
+  z-index: 2;
+  display: grid; place-items: center;
+  width: 32px; height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #D8D8D1;
+  color: rgb(29 52 74 / .8);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .19);
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.modal-close:hover, .modal-close:focus-visible {
+  transform: translateY(-2px);
+  background: #E6E6E0;
+  color: #1D344A;
+  box-shadow: 0 4px 10px rgb(13 39 65 / .14), inset 0 1px 1px rgb(255 255 255 / .35);
+  outline: none;
+}
+.modal-close:active { transform: translateY(0); transition-duration: .08s; }
+
+/* =========================================================================
+   Nav (top strip) + progressive edge blur
+   Fixed strips at the top and bottom of the viewport. Four stacked backdrop-blur layers,
+   each masked to a narrower band, build a blur that strengthens toward the edge;
+   ::after adds a colour wash that fades out from the edge.
+   ========================================================================= */
+.edge-blur {
+  --edge-tint: 217 217 210;   /* wash colour as "R G B" — matches --stage (#D9D9D2) */
+  --edge-wash: .45;           /* wash strength at the edge (0 = blur only) */
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 100;               /* top layer: page content scrolls underneath; the modal (200) sits above */
+  height: var(--edge-h);
+  pointer-events: none;
+}
+.edge-blur--top    { top: 0;    --edge-h: 96px; --dir: to bottom; z-index: 105; }   /* above the project cards' stage */
+/* The bottom strip is taller and blurs harder than the top (--b1…--b4 are its four layers) */
+.edge-blur--bottom { bottom: 0; --edge-h: 110px; --dir: to top; --b1: 2px; --b2: 5px; --b3: 10px; --b4: 20px; }
+
+/* The strips arrive after the hero intro. The blur layers grow out from the screen edge —
+   growing height rather than fading, because opacity < 1 would switch backdrop-filter off
+   mid-fade. The nav content fades in with them. */
+.edge-fx {
+  position: absolute; left: 0; right: 0; height: 100%;
+  transition: height .6s cubic-bezier(.22,1,.36,1);
+}
+.edge-blur--top    .edge-fx { top: 0; }
+.edge-blur--bottom .edge-fx { bottom: 0; }
+html[data-intro="playing"] .edge-fx { height: 0; }
+.edge-fx > i { position: absolute; inset: 0; }
+.edge-fx > i:nth-child(1) {
+  -webkit-backdrop-filter: blur(var(--b1, 1px)); backdrop-filter: blur(var(--b1, 1px));
+  -webkit-mask: linear-gradient(var(--dir), #000 40%, transparent 100%);
+          mask: linear-gradient(var(--dir), #000 40%, transparent 100%);
+}
+.edge-fx > i:nth-child(2) {
+  -webkit-backdrop-filter: blur(var(--b2, 3px)); backdrop-filter: blur(var(--b2, 3px));
+  -webkit-mask: linear-gradient(var(--dir), #000 25%, transparent 75%);
+          mask: linear-gradient(var(--dir), #000 25%, transparent 75%);
+}
+.edge-fx > i:nth-child(3) {
+  -webkit-backdrop-filter: blur(var(--b3, 6px)); backdrop-filter: blur(var(--b3, 6px));
+  -webkit-mask: linear-gradient(var(--dir), #000 10%, transparent 50%);
+          mask: linear-gradient(var(--dir), #000 10%, transparent 50%);
+}
+.edge-fx > i:nth-child(4) {
+  -webkit-backdrop-filter: blur(var(--b4, 12px)); backdrop-filter: blur(var(--b4, 12px));
+  -webkit-mask: linear-gradient(var(--dir), #000 0%, transparent 28%);
+          mask: linear-gradient(var(--dir), #000 0%, transparent 28%);
+}
+.edge-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--dir), rgb(var(--edge-tint) / var(--edge-wash)), rgb(var(--edge-tint) / 0));
+}
+
+/* Top bar content (Figma 311:8094): logo + name (→ Hey) on the left; location and live time on
+   the right */
+.nav-inner {
+  position: absolute;
+  left: 40px; right: 40px;
+  top: 0;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: auto;
+  transition: opacity .5s ease .15s;
+}
+html[data-intro="playing"] .nav-inner { opacity: 0; pointer-events: none; }
+.logo { display: flex; align-items: center; gap: 7px; text-decoration: none; }
+.logo svg { width: 32px; height: 14px; }
+/* Top bar text: Public Sans Light, all caps */
+.logo-name, .locale { font-family: var(--sans); font-weight: 300; font-size: 15px; text-transform: uppercase; letter-spacing: .02em; color: #1D344A; }
+/* Scrolled down: the name steps away, the logo stays */
+.logo-name { transition: opacity .3s ease; }
+html.is-scrolled .logo-name { opacity: 0; }
+.logo:focus-visible, .dock a:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
+/* Brooklyn, the skyline and the time: one style with a difference blend — #8B939A on the paper,
+   shifting over whatever passes under it — fixed over the top bar's right end */
+.locale {
+  position: fixed; z-index: 106; top: 0; right: 40px; height: 60px;
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  color: #4E4638; mix-blend-mode: difference;   /* on the paper (#D9D9D2) this reads as #8B939A */
+  pointer-events: none;
+  transition: opacity .5s ease .15s;
+}
+html[data-intro="playing"] .locale { opacity: 0; }
+/* NYC skyline mark between the place and the time (masked, so it takes the text colour) */
+.locale-icon {
+  width: 13.43px; height: 16.67px;
+  margin-top: -3px;                /* sits on the text's baseline */
+  background: currentColor;
+  -webkit-mask: url(/icons/nyc.svg) center / contain no-repeat;
+          mask: url(/icons/nyc.svg) center / contain no-repeat;
+}
+.clock { display: inline-block; min-width: 11ch; font-variant-numeric: tabular-nums; }
+/* The skyline stays navy, like the name: the blended row hides its own, and an unblended copy of the
+   row laid exactly over it shows only the icon */
+.locale > .locale-icon { visibility: hidden; }
+.locale.locale-mark { color: transparent; mix-blend-mode: normal; }
+.locale.locale-mark > .locale-icon { visibility: visible; background: #1D344A; }
+
+/* Bottom dock (word-nav mode, desktop): page links centred above the blur. On scroll they drop
+   away and the Menu button rises into place. */
+.dock {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 110;                    /* above the bottom blur strip */
+  height: var(--dock);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity .5s ease .15s;
+}
+.dock > * { pointer-events: auto; }
+.dock [inert] { pointer-events: none; }
+html[data-intro="playing"] .dock { opacity: 0; }
+html[data-intro="playing"] .dock > * { pointer-events: none; }
+.dock-links { display: flex; gap: 28px; list-style: none; padding: 0; font-size: 14px; }
+.dock-links a { text-decoration: none; }
+.dock-links a:hover, .dock-links a[aria-current="page"] { color: var(--hl); }
+
+/* ← → hint, bottom left */
+.nav-hint {
+  position: absolute;
+  left: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.keycap { display: block; padding: 0; border: 0; background: none; font: inherit; line-height: 0; cursor: pointer; transition: transform .12s ease; }
+.keycap + .keycap { margin-left: -4px; }       /* 4px between the two keys */
+.keycap:hover { transform: translateY(1px); }
+.keycap:hover img { filter: brightness(.85); }
+.keycap:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
+
+/* Menu button (Figma "Menu ⌘K"): a navy keycap. It rises into the links' place once you scroll;
+   on hover it presses down — the thick bottom edge thins as the key moves 2px. */
+.menu-trigger {
+  position: absolute;
+  left: 50%;                       /* centred via Motion's x: -50% */
+  top: calc(50% - 17px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid #3A4854;
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  background: #1D344A;
+  color: #D9D9D2;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: normal;
+  cursor: pointer;
+  transition: border-bottom-width .12s ease, background-color .2s ease;
+}
+.menu-trigger:hover, .menu-trigger:focus-visible { border-bottom-width: 1px; background: #22405B; outline: none; }
+.menu-trigger:focus-visible { box-shadow: 0 0 0 2px var(--stage), 0 0 0 4px var(--hl); }
+.menu-trigger-key {
+  padding: 0 2px;
+  border-radius: 2px;
+  background: #3A4854;
+  font-family: var(--sans);
+  font-size: 14px;
+  transition: background-color .2s ease;
+}
+.menu-trigger:hover .menu-trigger-key { background: #4A5C6C; }
+
+/* LinkedIn + CV icons */
+.social { display: flex; align-items: center; gap: 8px; list-style: none; padding: 0; }
+.social a { display: block; line-height: 0; }
+.social a:hover { opacity: .7; }
+.social a:focus-visible { outline: 2px solid var(--hl); outline-offset: 3px; }
+/* Icons are 16px boxes; the SVGs carry a stroke that overflows that box slightly (as in Figma) */
+.social-icon { position: relative; display: block; width: 16px; height: 16px; }
+.social-icon img { position: absolute; left: -0.533px; top: -0.533px; }
+.cv-icon { width: 12.8px; }
+.cv-icon span {
+  position: absolute; left: 1.6px; top: 5.87px;
+  font-family: var(--serif); font-size: 8px; line-height: normal; color: var(--ink);
+}
+
+/* =========================================================================
+   Mobile / iPad bottom bar + page menu (hidden on desktop)
+   ========================================================================= */
+.mobile-bar {
+  display: none;
+  position: fixed;
+  left: 16px; right: 16px; bottom: 16px;
+  z-index: 110;                    /* above the bottom blur strip */
+  align-items: center;
+  justify-content: space-between;
+  transition: opacity .5s ease .15s;
+}
+html[data-intro="playing"] .mobile-bar { opacity: 0; pointer-events: none; }
+.page-menu-button {
+  display: flex; align-items: center; gap: 8px;
+  border: 0; background: none; padding: 4px 0;
+  font-family: var(--serif); font-size: 16px; color: var(--hl);
+  cursor: pointer;
+}
+.page-menu-button:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
+
+/* =========================================================================
+   Command menu (⌘K) — ported from portfolio-v2, restyled for v3
+   ========================================================================= */
+.cmdk-root { position: fixed; inset: 0; z-index: 300; }
+.cmdk-backdrop { position: absolute; inset: 0; background: rgb(29 52 74 / .3); backdrop-filter: blur(2px); }
+.cmdk {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  background: var(--stage);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: 0 24px 60px rgb(29 52 74 / .25);
+  overflow: hidden;
+}
+.cmdk::before {                       /* paper grain */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: var(--grain); opacity: .2; mix-blend-mode: multiply;
+}
+.cmdk > * { position: relative; }
+/* Desktop: a panel anchored under the Menu button, growing out of it */
+.cmdk--panel {
+  top: calc(3vh + 26px);
+  right: 24px;
+  width: min(400px, 100vw - 48px);
+  border-radius: 10px;
+  transform-origin: top right;
+}
+/* Phones / tablets: bottom sheet */
+.cmdk--sheet {
+  left: 0; right: 0; bottom: 0;
+  max-height: 85dvh;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: 0 -12px 40px rgb(29 52 74 / .18);
+}
+.cmdk-grab { flex: none; padding: 10px 0 6px; touch-action: none; cursor: grab; }
+.cmdk-grab::before {
+  content: ""; display: block; width: 36px; height: 5px; margin: 0 auto;
+  border-radius: 3px; background: rgb(29 52 74 / .25);
+}
+.cmdk-input-row { flex: none; padding: 0 16px; border-bottom: 1px dashed var(--line); }
+.cmdk-input {
+  width: 100%;
+  padding: 16px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  outline: none;
+}
+.cmdk-input::placeholder { color: rgb(29 52 74 / .5); }
+.cmdk-list { max-height: min(380px, 55vh); overflow-y: auto; overscroll-behavior: contain; padding: 8px; outline: none; }
+.cmdk--sheet .cmdk-list { flex: 1; max-height: none; }
+.cmdk-group + .cmdk-group { margin-top: 8px; }
+.cmdk-heading {
+  padding: 6px 12px;
+  font-family: var(--sans);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: rgb(29 52 74 / .55);
+}
+.cmdk-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-family: var(--serif);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background-color .12s ease, color .12s ease;
+}
+.cmdk--sheet .cmdk-item { padding: 14px 12px; font-size: 22px; }
+.cmdk-item small { font-family: var(--sans); font-size: 12px; color: rgb(29 52 74 / .55); }
+.cmdk-item[aria-current="page"] small { color: var(--hl); }
+.cmdk-item[aria-selected="true"] { background: var(--ink); color: var(--stage); }
+.cmdk-item[aria-selected="true"] small { color: var(--stage); opacity: .7; }
+.cmdk-empty { padding: 24px 12px; text-align: center; font-size: 14px; color: rgb(29 52 74 / .55); }
+.cmdk-footer {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px dashed var(--line);
+  font-size: 12px;
+  color: rgb(29 52 74 / .6);
+}
+.cmdk-footer span { display: inline-flex; align-items: center; gap: 4px; }
+.cmdk-footer kbd {
+  display: inline-grid; place-items: center;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  border: 1px solid rgb(29 52 74 / .4);
+  border-radius: 3px;
+  font-family: var(--sans); font-size: 11px; color: var(--ink);
+}
+/* Touch devices have no keyboard shortcuts */
+@media (hover: none) and (pointer: coarse) {
+  .cmdk-footer { display: none; }
+}
+
+/* =========================================================================
+   Icon toolbar (Figma "Navigation") — floating bottom centre
+   ========================================================================= */
+.tb {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 120;                    /* above the edge blur */
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: opacity .5s ease .15s, translate .55s cubic-bezier(.22, 1, .36, 1);
+}
+
+html[data-intro="playing"] .tb { opacity: 0; pointer-events: none; }
+/* The bottom nav slides down out of the way: on Hey before the first scroll and at the footer
+   (Toolbar, html.nav-away), and while the project cards fill the screen (ProjectCards,
+   html.deck-focus); it slides back up after. The blur strip behind it shrinks to the highlights
+   ticker's peek, so the ticker shows under it and the project text above stays sharp. */
+html:is(.nav-away, .deck-focus) .tb { translate: -50% calc(100% + 40px); opacity: 0; pointer-events: none; transition: translate .45s cubic-bezier(.55, 0, .75, .3), opacity .3s ease .1s; }
+html:is(.nav-away, .deck-focus) :is(.dock, .mobile-bar) { translate: 0 calc(100% + 40px); opacity: 0; pointer-events: none; transition: translate .45s cubic-bezier(.55, 0, .75, .3), opacity .3s ease .1s; }
+.dock, .mobile-bar { transition: opacity .5s ease .15s, translate .55s cubic-bezier(.22, 1, .36, 1); }
+html.nav-away .edge-blur--bottom { --edge-h: 0px; }   /* no nav to back: nothing blurs the footer's bottom edge */
+html.deck-focus .edge-blur--bottom { --edge-h: calc(var(--tk-h) / 2); }   /* the ticker's peek (none while it's hidden) */
+
+/* Which nav shows: the icon toolbar by default (html.nav-toolbar); the word nav with ?nav=words */
+html:not(.nav-toolbar) .tb { display: none; }
+html.nav-toolbar .dock { bottom: 20px; height: 49px; }   /* the ← → hint shares the toolbar's centre line */
+html.nav-toolbar :is(.dock-links, .dock .menu-trigger, .mobile-bar .page-menu-button) { display: none; }
+/* On mobile the toolbar owns the bottom, centred and 1.25× bigger with tap areas that cover the
+   whole bar (no dead spots between icons); LinkedIn/CV sit just above it on the right. */
+@media (max-width: 1023px) {
+  html.nav-toolbar .mobile-bar { display: none; }
+  .tb { bottom: max(6px, calc(2vh - 12px)); }
+  .logo-name, .locale { font-size: 13px; }   /* name and location stay the same size */
+
+  /* 1.25× on touch screens */
+  html.nav-toolbar .tb-bar { gap: 5px; padding: 5px; border-radius: 10px; }
+  html.nav-toolbar .tb-item { width: 40px; height: 40px; border-radius: 7px; }
+  html.nav-toolbar .tb-icon { width: 35px; height: 40px; -webkit-mask-size: 35px 40px; mask-size: 35px 40px; }
+}
+/* Very narrow phones (iPhone SE 1st gen): tighter spacing so the bar keeps a margin */
+@media (max-width: 359px) {
+  html.nav-toolbar .tb-bar { gap: 4px; padding: 4px; }
+}
+/* Bar: navy-tinted glass, 4px around and between the tiles (Figma "Navigation" 387:8538) */
+.tb-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgb(13 39 65 / .12);
+  box-shadow: 0 30px 60px 4px rgb(13 39 65 / .12);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+}
+
+/* Tiles: 32px paper squares with the icon (an SVG used as a mask, so CSS sets its colour) */
+.tb-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #D8D8D1;
+  color: rgb(29 52 74 / .8);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.tb-item:focus-visible { outline: none; }
+.tb-icon {
+  width: 28px;
+  height: 32px;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / 28px 32px no-repeat;
+          mask: var(--icon) center / 28px 32px no-repeat;
+}
+/* Current page: raised (Figma: 1px drop shadow + light inner top edge) with an orange dot below */
+.tb-item.is-selected {
+  color: #1D344A;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .19);
+}
+.tb-item.is-selected::after {
+  content: "";
+  position: absolute;
+  left: 50%; bottom: -3px;
+  width: 2px; height: 2px;
+  margin-left: -1px;
+  border-radius: 50%;
+  background: var(--hl);
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+}
+/* The dot stays put while its tile lifts: move it back down by the same 2px, on the same curve */
+.tb-item.is-selected.is-hover::after { transform: translateY(2px); }
+.tb-item.is-selected:active::after { transform: none; transition-duration: .08s; }
+/* Hover / focus: the tile lifts and brightens, the icon goes full ink */
+.tb-item.is-hover {
+  transform: translateY(-2px);
+  background: #E6E6E0;
+  color: #1D344A;
+  box-shadow: 0 4px 10px rgb(13 39 65 / .14), inset 0 1px 1px rgb(255 255 255 / .35);
+}
+.tb-item:active { transform: translateY(0); transition-duration: .08s; }
+
+/* Links (the bar's right end): LinkedIn and the CV slide up above it, one after the other */
+.tb-links { position: relative; }
+.tb-links-btn { border: 0; padding: 0; font: inherit; }
+.tb-icon-link { width: 17px; height: 17px; -webkit-mask-size: 17px; mask-size: 17px; }
+.tb-links-btn.is-open { color: #1D344A; background: #E6E6E0; box-shadow: inset 0 1px 2px rgb(13 39 65 / .18); transform: translateY(0); }
+.tb-pop {
+  position: absolute; right: 0; bottom: calc(100% + 10px);
+  display: flex; flex-direction: column; gap: 4px;
+  pointer-events: none;
+}
+.tb-pop-item {
+  box-shadow: 0 1px 2px rgb(0 0 0 / .2), inset 0 1px 1px rgb(255 255 255 / .19);
+  opacity: 0; translate: 0 14px; scale: .92;
+  transition: opacity .2s ease, translate .3s cubic-bezier(.55, 0, .75, .3), scale .3s ease, transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+  transition-delay: calc(var(--i) * 30ms);
+}
+.tb-links[data-open] .tb-pop { pointer-events: auto; }
+.tb-links[data-open] .tb-pop-item {
+  opacity: 1; translate: 0 0; scale: 1;
+  transition: opacity .25s ease, translate .45s cubic-bezier(.22, 1, .36, 1), scale .45s cubic-bezier(.22, 1, .36, 1), transform .2s cubic-bezier(.22, 1, .36, 1), background-color .2s ease;
+  transition-delay: calc((1 - var(--i)) * 45ms);
+}
+.tb-pop-item:hover { transform: translateY(-2px); background: #E6E6E0; color: #1D344A; }
+.tb-pop-item:active { transform: translateY(0) scale(.96); transition-duration: .08s; }
+.tb-pop-item:focus-visible, .tb-links-btn:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.tb-icon-sm { width: 16px; height: 16px; -webkit-mask-size: 16px; mask-size: 16px; }
+/* The CV tile: a page outline with "CV" set in it (both take the tile's colour) */
+.tb-cv { position: relative; display: block; width: 12.8px; height: 16px; }
+.tb-cv::before {
+  content: ""; position: absolute; inset: 0; background: currentColor;
+  -webkit-mask: url(/icons/toolbar/cv-doc.svg) center / contain no-repeat; mask: url(/icons/toolbar/cv-doc.svg) center / contain no-repeat;
+}
+.tb-cv::after {
+  content: "CV"; position: absolute; left: 0; right: 0; bottom: 3px;
+  text-align: center; font-family: var(--sans); font-weight: 600; font-size: 5.5px; line-height: 1; letter-spacing: .02em;
+}
+@media (max-width: 1023px) {
+  html.nav-toolbar .tb-icon-link { width: 21px; height: 21px; -webkit-mask-size: 21px; mask-size: 21px; }
+  html.nav-toolbar .tb-icon-sm { width: 20px; height: 20px; -webkit-mask-size: 20px; mask-size: 20px; }
+  html.nav-toolbar .tb-cv { width: 16px; height: 20px; }
+  html.nav-toolbar .tb-cv::after { font-size: 7px; bottom: 3.6px; }
+}
+
+.tb-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);       /* above the bar — it sits near the bottom of the screen */
+  padding: 4px 8px;
+  border: 1px solid rgb(29 52 74 / .3);
+  border-radius: 8px;
+  background: var(--stage);
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  isolation: isolate;
+}
+.tb-tooltip::before {             /* same paper grain as the page, under the text */
+  content: "";
+  position: absolute; inset: 0;
+  z-index: -1;
+  background-image: var(--grain);
+  opacity: .2;
+  mix-blend-mode: multiply;
+}
+
+/* =========================================================================
+   iPad + mobile (below 1024px), from the "iPhone 17" Figma frame
+   ========================================================================= */
+@media (max-width: 1023px) {
+  .hero-title { top: 72px; font-size: min(64px, calc((100vw - 32px) / 11)); }   /* the longest line is ≈10.7em */
+  .hero { min-height: 560px; }
+  .bio { font-size: 18px; }
+  .deck-card { width: var(--card-w, calc(100vw - 32px)); }
+  /* Phones: the project above, the counter and "View project" in a row under it */
+  .deck { --pause: 50svh; }
+  .deck-bar { gap: 16px; }
+  /* The project's text sits at the bottom, just above the counter's row. A card leaving the deck
+     falls in front of the text (so it changes under it) and behind the counter and "View project":
+     the bar is no layer of its own, the text sits under the cards (z-index 1–5), the row above them */
+  .deck-bar { z-index: auto; }
+  .deck-about { justify-content: flex-end; --lines: 4; }
+  .deck-controls { position: relative; z-index: 10; }
+  .deck-sats { display: none; }
+
+  .edge-blur--bottom { --edge-h: 14vh; }   /* taller on mobile so it backs the 1.25× toolbar */
+  .mobile-bar { bottom: max(6px, calc(2vh - 12px)); }
+
+  /* Top bar is just the logo; pages + LinkedIn/CV live in the bottom bar */
+  .edge-blur--top { --edge-h: 72px; }
+  .nav-inner { left: 16px; right: 16px; height: 46px; }
+  .locale { right: 16px; height: 46px; }
+  .dock { display: none; }
+  .mobile-bar { display: flex; }
+
+  .design-inner { padding: 96px 16px 160px; }
+  .project-list { width: 100%; margin-left: 0; }
+  .page { padding: 112px 20px 160px; }
+  .modal-backdrop { padding: 8px; }
+  .modal-panel { border-radius: 12px; }
+  .modal-body { padding: 25vh 20px 96px; }
+  .modal-close { top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 7px; }   /* 1.25× on touch, like the nav */
+
+  .writing-toggle { left: 16px; }
+  .writing-sidebar { padding-left: 16px; }
+  .writing-main { padding: 148px 32px 160px; }
+}
+
+/* Phone: no sidebar. /writing is the list on its own; an entry shows on its own with a back link. */
+@media (max-width: 640px) {
+  .writing { display: block; }
+  .writing-toggle { display: none; }
+  .writing .writing-sidebar {
+    position: static;
+    height: auto;
+    overflow: visible;
+    padding: 112px 20px 160px;
+    border-right: 0;
+    -webkit-mask: none; mask: none;
+    opacity: 1; transform: none;
+  }
+  .writing[data-view="entry"] .writing-sidebar,
+  .writing[data-view="index"] .writing-main { display: none; }
+
+  .writing-heading {
+    display: block;
+    margin-bottom: 16px;
+    font-family: var(--serif); font-weight: 400;
+    font-size: 32px; line-height: 1.08; letter-spacing: -0.015em;
+  }
+  .writing-arrow { display: none; }
+  .writing-item-title { font-size: 22px; color: var(--ink); }
+  .writing-item-meta { color: rgb(29 52 74 / .65); }
+
+  .writing-main { padding: 96px 20px 160px; }
+  .writing-back {
+    display: inline-block;
+    margin-bottom: 32px;
+    font-size: 13px;
+    text-decoration: none;
+    color: rgb(29 52 74 / .65);
+  }
+  .writing-back:hover { color: var(--hl); }
+  .writing-entry h1 { font-size: 32px; }
+  .writing-entry-meta { margin-bottom: 32px; }
+  .writing-prose { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* =========================================================================
+   Test preloader (?loader) — see Preloader.tsx
+   ========================================================================= */
+.preloader { display: none; }
+html[data-loader="on"] { overflow: hidden; }
+html[data-loader="on"] .preloader {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  color: #ECE5DD;
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-size: 22px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: .01em;
+}
+.pl-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pl-text { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 4vh 0 10vh; overflow: hidden; }
+.pl-group { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; position: relative; }
+.pl-group + .pl-group { border-top: 1px solid #2A2826; }
+.pl-line { position: relative; left: calc(var(--l) * 1%); height: 1em; white-space: nowrap; }   /* --l: start, % of the width */
+.pl-line > span { position: absolute; left: 0; top: 0; will-change: transform, opacity; transform: translateX(-110vw); }
+.pl-ghost { opacity: 0; }
+.pl-count {
+  position: absolute; left: 50%; bottom: 4vh; translate: -50% 0;
+  font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 13px; letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  html[data-loader="on"] .preloader { font-size: 16px; }
+  .pl-line { left: calc(16px + var(--l) * .4%); }   /* same zigzag, compressed to fit a phone */
+}
+
+/* =========================================================================
+   About (app/about/page.tsx) — Figma 580:30465. Laid out on a board of dots (30px, pinned to the
+   page; DotGrid [data-board], BoardSnap). Every block starts on the same left edge — a 480px column's,
+   centred (.ab-start) — and text stays 480px wide; wider blocks run on to the right, the Ikigai mark
+   sits out in the left margin, and the photo and the talks carousel go wide.
+   ========================================================================= */
+.ab {
+  --navy: #1D344A; --dim: rgb(29 52 74 / .5); --g: 30px;
+  position: relative; max-width: 1400px; margin: 0 auto; padding: 0 24px 24svh;
+  color: var(--navy); font-size: 18px; line-height: 1.5;   /* no clip here: the carousel bleeds to the screen edges */
+}
+/* LineRise: each word in its own mask, rising from just below; all at once, so lines come up whole */
+.lr-w { display: inline-block; text-indent: 0; clip-path: inset(-0.15em -0.3em -0.3em -0.3em); }
+.lr-in { display: inline-block; translate: 0 105%; transition: translate .9s cubic-bezier(.22, 1, .36, 1); }
+.lr[data-in] .lr-in { translate: 0 0; }
+.ab em { font-style: normal; }
+.ab :where(p) { margin: 0; }
+.ab-origin { position: absolute; left: calc(50% - 240px); top: 0; width: 1px; height: 1px; }   /* the board's corner: on the column's left edge */
+.ab-col { width: min(480px, 100%); margin-left: auto; margin-right: auto; }
+.ab-start { margin-left: max(0px, calc(50% - 240px)); }
+.ab-stack > * + * { margin-top: var(--g); }
+.ab-text { max-width: 480px; }
+.ab-title { margin: 0; font-family: var(--sans); font-weight: 300; font-size: 46px; line-height: 1.05; letter-spacing: -0.01em; max-width: 480px; }
+.ab-title .rv-scr { color: rgb(29 52 74 / .35); }
+.ab-gx { font-family: var(--serif); font-weight: 200; }   /* Gelica ExtraLight, upright */
+.ab-muted { color: var(--dim); }
+.ab-indent { text-indent: 150px; }   /* five dots in, as the Figma's leading spaces */
+
+/* Opening: the polaroid's top sits 40% down the screen; everything else flows on below it */
+.ab-intro { position: relative; padding-top: 40svh; padding-bottom: 18px; }
+/* Polaroid (Figma 590:32299): drops in on load; the card leans toward the pointer (Polaroid.tsx) */
+.ab-polaroid { width: 185px; margin-bottom: 30px; animation: ab-drop 1s cubic-bezier(.22, 1, .36, 1) .1s both; }
+@keyframes ab-drop { from { opacity: 0; translate: 0 -18px; rotate: -5deg; } }
+.ab-polaroid-card {
+  --px: 0; --py: 0;
+  padding: 6px; border-radius: 5px; background: #fff; box-shadow: 0 4px 22px rgb(0 0 0 / .15);
+  transform: perspective(900px) translate(calc(var(--px) * 12px), calc(var(--py) * 8px)) rotate(calc(7deg + var(--px) * 2.5deg)) rotateY(calc(var(--px) * 10deg)) rotateX(calc(var(--py) * -10deg));
+  will-change: transform;
+}
+.ab-polaroid-card img { display: block; width: 100%; height: auto; aspect-ratio: 173 / 182; object-fit: cover; border-radius: 3px; }
+.ab-intro .ab-title { max-width: 456px; }
+/* Subtle on-load rise for the copy under the headline (the headline plays the word reveal) */
+.ab-rise { margin-top: 24px; animation: ab-rise .9s cubic-bezier(.22, 1, .36, 1) .55s both; }
+.ab-rise > .ab-stats { margin-top: var(--g); }
+.ab-rise { animation: none; }   /* its text rises line by line (LineRise) */
+@keyframes ab-rise { from { opacity: 0; translate: 0 14px; } }
+
+.ab-stats { display: flex; width: max-content; max-width: 100%; gap: 160px; line-height: 1.3; }
+.ab-stat { display: grid; gap: 8px; }
+.ab-num { position: relative; display: grid; justify-items: start; font-size: 48px; line-height: 1; letter-spacing: -0.03em; }
+/* CountUp: the live number counts over a hidden copy of the final value, which holds the width */
+.ab-num > * { grid-area: 1 / 1; }
+.ab-num-ghost { visibility: hidden; }
+.ab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ab-photo { position: relative; aspect-ratio: 1592 / 661; border-radius: 10px; overflow: hidden; }
+.ab-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.ab-after { margin-top: 24px; }
+
+/* Ikigai: 85vh; the statement starts on the column's edge and runs right, the mark out in the left
+   margin (scaled to fit it). Phones stack them: the mark full width, the statement below. */
+.ab-ikigai-sec { min-height: 85vh; display: flex; align-items: center; margin-top: var(--g); }
+.ab-ikigai-row { position: relative; width: 100%; }
+.ab-ikigai {
+  position: absolute; right: calc(100% + 20px); top: 50%; translate: 0 -50%;
+  width: min(495px, 50vw - 240px - 20px - 24px); height: auto; overflow: visible;
+}
+/* Solid navy arrows with the soft shadow the home page's cursor hand uses (one shadow for the mark) */
+.ab-ikigai { filter: drop-shadow(0 8px 14px rgb(0 0 0 / .18)); }
+.ab-ikigai path { fill: var(--navy); transform-box: fill-box; transform-origin: center; will-change: transform, opacity; }
+.ab-ikigai-label { font-family: var(--sans); font-weight: 500; font-size: 12px; letter-spacing: .02em; fill: var(--navy); }
+.ab-think-wrap { position: relative; max-width: 932px; }
+.ab-think { font-family: var(--sans); font-weight: 300; font-size: 46px; line-height: 1.3; text-indent: 330px; }
+.ab-gi { font-family: var(--serif); font-weight: 300; font-style: italic !important; }   /* Gelica Light Italic */
+.ab-gxi { font-style: italic !important; }                                           /* Gelica ExtraLight Italic */
+.ab-label { position: absolute; left: 0; top: .35em; text-indent: 0; font-family: var(--serif); font-weight: 400; font-size: 18px; line-height: 1.3; text-transform: uppercase; letter-spacing: .02em; }
+.ab-dim { color: var(--dim); }
+.ab-g { font-family: var(--serif); font-weight: 300; }
+
+/* AI: the body runs at 1.3 like the Figma, its paragraphs a line apart */
+.ab-ai .ab-text { line-height: 1.3; }
+.ab-ai > .ab-text + .ab-text { margin-top: 23px; }
+
+/* Later sections */
+.ab-section { margin-top: calc(var(--g) * 4); }
+
+/* Talks carousel (TalksCarousel.tsx): tilted white prints drifting across the full width */
+.ab-carousel { margin: var(--g) calc(50% - 50vw) 0; overflow: hidden; }
+.ab-carousel-track { display: flex; gap: 40px; width: max-content; margin: 0; padding: 36px 20px; list-style: none; animation: ab-marquee 80s linear infinite; }
+.ab-carousel:hover .ab-carousel-track { animation-play-state: paused; }
+@keyframes ab-marquee { to { transform: translateX(-50%); } }
+.ab-print {
+  flex: none; width: 400px; padding: 6px; border-radius: 6px; background: #fff;
+  box-shadow: 0 10px 28px rgb(23 31 23 / .14);
+  rotate: var(--r); transition: rotate .5s cubic-bezier(.22, 1, .36, 1), translate .5s cubic-bezier(.22, 1, .36, 1), box-shadow .3s ease;
+}
+.ab-print:hover { rotate: 0deg; translate: 0 -6px; box-shadow: 0 18px 40px rgb(23 31 23 / .2); }
+.ab-print img { display: block; width: 100%; aspect-ratio: 388 / 247; object-fit: cover; border-radius: 3px; }
+
+/* Talks list (Figma 580:31195): title left, role right, a faint rule under each; 64px below the
+   text, running from the column's edge to the right of the page */
+.ab-talks { list-style: none; margin: 64px 0 0 !important; padding: 0; width: 100%; display: grid; gap: 8px; }   /* fills to the right */
+.ab-talks li { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 46px; padding: 4px 0 12px; border-bottom: 1px solid rgb(29 52 74 / .1); }
+.ab-talks li > :first-child { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.2; }
+.ab-talks li > :last-child { flex: none; max-width: 40%; font-size: 18px; line-height: 1.3; text-align: right; color: rgb(29 52 74 / .4); white-space: pre-line; }
+.ab-talks a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .35s cubic-bezier(.22, 1, .36, 1); }
+.ab-talks a:hover { background-size: 100% 1px; }
+/* Narrower: the role goes under the title */
+@media (max-width: 1279px) {
+  .ab-talks li { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .ab-talks li > :last-child { max-width: none; text-align: left; }
+}
+
+/* Section nav (AboutNav; after robwinters.github.io): ticks at the left edge, names on hover */
+.page-nav { display: none; }
+@media (min-width: 1024px) {
+  .page-nav {
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+    --tick: rgb(29 52 74 / .2); --tick-past: rgb(29 52 74 / .5); --frost: rgb(233 233 228 / .82);
+    position: fixed; z-index: 120; top: 50%; left: 12px; transform: translateY(-50%);
+    display: flex; flex-direction: column; pointer-events: none;
+  }
+  /* In a project modal: inside the sheet, clear of its edge (the sheet is its containing block) */
+  .modal-panel .page-nav { position: absolute; left: 28px; }
+  .page-nav::before {
+    content: ""; position: absolute; z-index: -1; inset: -10px -6px -10px -8px; border-radius: 12px;
+    background: var(--frost); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 12px 32px -8px rgb(0 0 0 / .14);
+    opacity: 0; transform: scale(.96); transform-origin: left center;
+    transition: opacity .25s ease, transform .45s var(--ease-out);
+  }
+  .page-nav:hover::before, .page-nav:focus-within::before { opacity: 1; transform: none; }
+  /* At rest it blends by difference, so the ticks flip light over the photos and stay navy on the
+     paper (these colours are what reads as the usual ones on #D9D9D2); hover and the announced
+     name drop the blend for the frosted panel */
+  .page-nav:not(:hover):not(:focus-within):not(.is-announcing) { mix-blend-mode: difference; --tick: #2E2C27; --tick-past: #6E6C66; --fill: #BCA588; }
+  .page-nav a {
+    position: relative; display: grid; grid-template-columns: 28px auto; align-items: center; column-gap: 14px;
+    height: 24px; padding-right: 14px;
+    font-family: var(--sans); font-size: 13px; line-height: 20px; font-weight: 500;
+    color: rgb(29 52 74 / .6); text-decoration: none;
+    animation: page-nav-in .7s var(--ease-out) both; animation-delay: calc(300ms + var(--i) * 50ms);
+  }
+  .page-nav a::before { content: ""; position: absolute; top: 0; bottom: 0; left: -12px; width: 60px; pointer-events: auto; }
+  .page-nav:hover a, .page-nav:focus-within a { pointer-events: auto; }
+  .page-nav a:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; border-radius: 4px; }
+  .page-nav .tick { position: relative; width: 10px; height: 2px; border-radius: 1px; background: var(--tick); overflow: hidden; transition: width .5s var(--ease-out), background-color .3s ease; }
+  .page-nav .fill { position: absolute; inset: 0; background: var(--fill, #1D344A); transform-origin: left; transform: scaleX(var(--progress, 0)); opacity: 0; transition: opacity .3s ease; }
+  .page-nav a.is-past .tick { background: var(--tick-past); }
+  .page-nav a.is-active .tick { width: 28px; background: var(--tick); }
+  .page-nav a.is-active .fill { opacity: 1; }
+  .page-nav a:not(.is-active):hover .tick { width: 18px; background: rgb(29 52 74 / .6); }
+  .page-nav .pn-name {
+    margin-left: -8px; padding: 2px 8px; border-radius: 6px; white-space: nowrap;
+    opacity: 0; transform: translateX(-6px);
+    transition: opacity .2s ease, transform .4s var(--ease-out), color .2s ease, background-color .2s ease;
+  }
+  .page-nav:hover .pn-name, .page-nav:focus-within .pn-name { opacity: 1; transform: none; transition-delay: calc(var(--i) * 30ms); }
+  .page-nav.is-announcing a.is-active .pn-name { opacity: 1; transform: none; }
+  .page-nav.is-announcing:not(:hover) a.is-active .pn-name { background: var(--frost); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+  .page-nav a.is-active .pn-name, .page-nav a:hover .pn-name { color: #0F2132; }
+}
+@keyframes page-nav-in { from { opacity: 0; transform: translateX(-8px); } }
+
+/* iPad + phones: one column */
+@media (max-width: 1023px) {
+  .ab { padding: 0 16px 22svh; font-size: 17px; }
+  .ab-start { margin-left: 0; }
+  .ab-title { font-size: 36px; }
+  .ab-polaroid { width: 150px; margin-bottom: 30px; }
+  .ab-stats { width: auto; flex-wrap: wrap; gap: 24px 48px; }
+  .ab-num { font-size: 38px; }
+  .ab-indent { text-indent: 90px; }
+  .ab-photo { aspect-ratio: 4 / 3; }
+  .ab-ikigai-sec { min-height: 0; display: block; margin-top: calc(var(--g) * 2); }
+  .ab-ikigai { position: static; translate: none; display: block; width: 100%; padding: 0 4%; box-sizing: border-box; margin-bottom: calc(var(--g) * 1.5); }
+  .ab-think { font-size: 28px; text-indent: 0; }
+  .ab-label { position: static; display: block; margin-bottom: 12px; }
+  .ab-section { margin-top: calc(var(--g) * 3); }
+  .ab-print { width: 280px; }
+  .ab-talks li > :first-child { font-size: 20px; }
+  .ab-talks li > :last-child { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-rise, .ab-polaroid { animation: none; }
+  .lr-in { translate: none; transition: none; }
+  .ab-carousel { overflow-x: auto; scrollbar-width: none; }
+  .ab-carousel-track { animation: none; }
+  .page-nav::before, .page-nav a, .page-nav .tick, .page-nav .fill, .page-nav .pn-name { animation: none; transition: none; }
+}
+
+/* =========================================================================
+   Story layout for a project (ChippStory; after robwinters.github.io/portfolio): a 960px column —
+   a 240px meta / label column on the left, a 640px reading column beside it — and the work running
+   wide beneath each part. The section nav (SectionNav) sits at the left edge.
+   ========================================================================= */
+.story-page { --meta: 240px; --measure: 640px; max-width: 960px; margin: 0 auto; color: #1D344A; }
+.story-page :is(p, h1, h2, h3) { margin: 0 !important; }
+.sp-section { display: flex; flex-direction: column; gap: 56px; padding: 40px 0 112px; }
+.sp-section + .sp-section { padding-top: 24px; }
+.sp-row { display: flex; }
+.sp-meta { width: var(--meta); flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-right: 32px; box-sizing: border-box; }
+.story-page .sp-meta h1 { font-family: var(--sans); font-size: 15px; line-height: 30px; font-weight: 600; }
+.sp-meta p { font-size: 13px; line-height: 20px; color: rgb(29 52 74 / .6); }
+.sp-meta p span { display: block; white-space: pre-line; }   /* a role can run over lines (Chipp: ↳ Head of Design) */
+.sp-text { width: var(--measure); max-width: 100%; display: flex; flex-direction: column; gap: 24px; }
+.sp-lead { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 40px; }
+.sp-body { font-size: 18px; line-height: 30px; color: rgb(29 52 74 / .8); }
+.sp-role { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; }
+.sp-role p { font-size: 18px; line-height: 30px; }
+.sp-role b { font-weight: 400; color: #F8651B; }
+.story-page .sp-label { font-family: var(--sans); font-size: 13px; line-height: 30px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: rgb(29 52 74 / .6); }
+.sp-role .sp-label { line-height: 20px; }
+/* "Highlight": a hand-drawn highlighter stroke behind the label */
+.sp-marker { position: relative; isolation: isolate; color: #1D344A; }
+.sp-marker::before {
+  content: ""; position: absolute; z-index: -1; inset: -1px -6px -1px -5px; transform: rotate(-1.2deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M3 4.5C22 3 55 4.2 97.5 2.8c1.2 3.5 1.6 9 .6 13.4C70 17.6 33 16.6 1.6 17.6.4 13.4.6 8.6 3 4.5z' fill='%23ffe66b'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+/* The work: wider than the reading column, up to 1200px */
+.sp-wide { --wide: clamp(100%, 100vw - 96px, 1200px); width: var(--wide); margin: 0 0 0 calc((100% - var(--wide)) / 2); }
+.sp-wide > .cover-scene, .sp-wide > :is(img, video) { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 8px; overflow: hidden; object-fit: cover; }
+/* Next project */
+.sp-next { display: flex; flex-direction: column; gap: 4px; padding: 40px 0 0 var(--meta); border-top: 1px solid rgb(29 52 74 / .12); color: #1D344A; text-decoration: none; }
+.sp-next-title { font-family: var(--serif); font-size: 40px; line-height: 1.1; transition: color .2s ease; }
+.sp-next-title span { display: inline-block; transition: translate .3s cubic-bezier(.22, 1, .36, 1); }
+.sp-next:hover .sp-next-title { color: #F8651B; }
+.sp-next:hover .sp-next-title span { translate: 6px 0; }
+.modal-body:has(.story-page) { max-width: none; }
+/* Anchorage: square corners on every image and card, and everything closer together */
+.story-page[data-project="anchorage"] :is(.sp-wide, .sp-wide > *, .sp-wide > .project-row > div, .sp-wide > .project-row > div > *, .sp-wide > .cover-scene > .ans) { border-radius: 0 !important; }   /* the images and cards, not the UI drawn in them */
+.story-page[data-project="anchorage"] .sp-section { gap: 32px; padding-bottom: 32px; }
+.story-page[data-project="anchorage"] .sp-section + .sp-section { padding-top: 0; }
+.story-page[data-project="anchorage"] .sp-text { gap: 16px; }
+.story-page[data-project="anchorage"] .project-row { gap: 16px; }
+.story-page[data-project="anchorage"] .sp-next { margin-top: 32px; }
+.modal-body .sp-section:first-of-type { padding-top: 0; }   /* the intro's top edge sits right at 25vh */
+@media (max-width: 940px) {
+  .sp-row { flex-direction: column; gap: 16px; }
+  .sp-meta { width: auto; }
+  .sp-meta p span { display: inline; }
+  .sp-meta p span + span::before { content: " · "; }
+  .sp-section { gap: 32px; padding: 24px 0 72px; }
+  .sp-lead { font-size: 24px; line-height: 32px; }
+  .sp-body, .sp-role p { font-size: 17px; line-height: 28px; }
+  .sp-wide { width: 100%; margin: 0; }
+  .sp-next { padding-left: 0; }
+  .sp-next-title { font-size: 32px; }
+}
