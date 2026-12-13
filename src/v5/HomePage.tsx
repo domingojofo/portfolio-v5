@@ -371,14 +371,13 @@ class Logic extends React.Component<any, any> {
           { video: '/v5/media/chipp-brand-reel.mp4', poster: '/demos/chipp/brand-reel-poster.jpg', alt: 'Chipp brand reel: the site and product scrolling by (v4 hero)' },
           { img: '/v5/media/chipp-tile-3.jpg', alt: 'Chipp brand system' },
           { img: '/v5/media/chipp-playbook.jpg', alt: 'Chipp brand playbook and RGD award' },
-          { img: '/v5/media/chipp-mascots.jpg', alt: 'Chipp mascots in a park' }
+          { img: '/v5/media/chipp-playbook-overview.jpg', alt: 'Chipp brand playbook: overview, logo, voice, typography, color and illustration pages' }
         ] },
       { id: 'elevenlabs', company: 'ElevenLabs', highlight: 'Highlight TK', tags: ['Product', 'Build'], date: 'Season TK', layout: 'A', link: '', status: 'soon',
         media: [
           { video: '/v5/media/elevenlabs-hero.mp4', poster: '/v5/media/elevenlabs-hero-poster.jpg', alt: 'ElevenLabs voice studio demo playing over a warm gradient (v4 hero)' },
           { img: '/v5/media/elevenlabs-tile-2.jpg', alt: 'ElevenLabs product' },
-          { img: '/v5/media/elevenlabs-tile-3.jpg', alt: 'ElevenLabs detail' },
-          { alt: 'Wide image' }
+          { img: '/v5/media/elevenlabs-tile-3.jpg', alt: 'ElevenLabs detail' }
         ] }
     ];
   }
@@ -905,7 +904,8 @@ class Logic extends React.Component<any, any> {
           tiles = [
             { w: w1 + 'px', items: [item(p.media[0])] },
             { w: stackW + 'px', items: [item(p.media[1]), item(p.media[2])] },
-            { w: Math.round(rowH * 2) + 'px', items: [item(p.media[3])] }
+            // the wide fourth tile only when there is a fourth image (ElevenLabs has three, Jofo Dec 13)
+            ...(p.media[3] ? [{ w: Math.round(rowH * 2) + 'px', items: [item(p.media[3])] }] : [])
           ];
         } else {
           const lw = Math.round(W * 0.33);
