@@ -32,6 +32,7 @@ for f, name in PAGES:
     # Oamo is hidden on the site for now (Jofo, Dec 13): drop it from every nav, and skip its page
     out = re.sub(r'<div style=\{\{overflow: "hidden"(?:(?!<div).)*?\{"Oamo"\}</(?:a|span)></div>\{" "\}', '', out)
     out = out.replace("      { label: 'Oamo', href: '/' },\n", '')
+    out = re.sub(r"\n\s*\['Oamo', '[0-9a-f]+', \d+, \d+\],", '', out)  # and from the logo wall
     if HIDE_OAMO and name == 'Oamo':
         continue
     open(OUT + name + 'Page.tsx', 'w').write(out)

@@ -587,7 +587,6 @@ class Logic extends React.Component<any, any> {
       ['BMO', 'c79a57c0622db7a117f012aa3d717f00', 416, 160],
       ['CIBC', '463a3f555b3a300bcb3a9dd922561723', 430, 98],
       ['Socious', 'e260efe6bcc56abfc32666d1e344aa35', 368, 94],
-      ['Oamo', '69ada86696fb10891a28278d65bc9679', 432, 80],
       ['Saferoot', 'fae7cf0f8a600da10f82d6d0b09308f5', 402, 90],
       ['Dredd', '7461f0d1d2169716d48e1fb1895e1848', 504, 64],
       ['HaloDAO', 'd0f890c319000ec1e836478e71e839e4', 440, 96],
