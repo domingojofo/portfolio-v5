@@ -14,8 +14,8 @@ const nextConfig: NextConfig = {
       { source: "/design", destination: "/", permanent: false },
       // Reading and Writing are hidden for now
       { source: "/reading", destination: "/", permanent: false },
-      // Oamo is hidden for now (Jofo, Dec 13)
-      { source: "/design/oamo", destination: "/", permanent: false },
+      // Every case study is "coming soon" for now (Jofo, Dec 13); SOON in tools/canvas-port brings the links back
+      { source: "/design/:project", destination: "/", permanent: false },
       { source: "/writing", destination: "/", permanent: false },
       { source: "/writing/:slug*", destination: "/", permanent: false },
     ];
