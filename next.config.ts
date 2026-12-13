@@ -12,8 +12,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/design", destination: "/", permanent: false },
-      // Reading, Writing and the OAMO project are hidden for now
+      // Reading and Writing are hidden for now
       { source: "/reading", destination: "/", permanent: false },
+      // Oamo is hidden for now (Jofo, Dec 13)
       { source: "/design/oamo", destination: "/", permanent: false },
       { source: "/writing", destination: "/", permanent: false },
       { source: "/writing/:slug*", destination: "/", permanent: false },
