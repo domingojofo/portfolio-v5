@@ -4,6 +4,7 @@ import dc2tsx
 SRC = os.environ.get('CANVAS_DIR', 'canvas/project') + '/'  # the canvas artboards (*.dc.html)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/v5/')
 os.makedirs(OUT, exist_ok=True)
+HIDE_OAMO = True  # Oamo is hidden on the site for now (Jofo, Dec 13)
 PAGES = [('Home-Prototype.dc.html', 'Home'), ('About-Template.dc.html', 'About'), ('Nav-Prototype.dc.html', 'Anchorage'),
          ('Chipp-Template.dc.html', 'Chipp'), ('Oamo-Template.dc.html', 'Oamo'), ('ElevenLabs-Template.dc.html', 'ElevenLabs')]
 for f, name in PAGES:
@@ -28,5 +29,10 @@ for f, name in PAGES:
     tmp = '/tmp/port-' + f
     open(tmp, 'w').write(s)
     out = dc2tsx.convert(tmp, name)
+    # Oamo is hidden on the site for now (Jofo, Dec 13): drop it from every nav, and skip its page
+    out = re.sub(r'<div style=\{\{overflow: "hidden"(?:(?!<div).)*?\{"Oamo"\}</(?:a|span)></div>\{" "\}', '', out)
+    out = out.replace("      { label: 'Oamo', href: '/' },\n", '')
+    if HIDE_OAMO and name == 'Oamo':
+        continue
     open(OUT + name + 'Page.tsx', 'w').write(out)
     print(name, len(out))

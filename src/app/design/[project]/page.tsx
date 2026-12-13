@@ -3,13 +3,12 @@ import { notFound } from "next/navigation";
 import AnchoragePage from "@/v5/AnchoragePage";
 import ChippPage from "@/v5/ChippPage";
 import ElevenLabsPage from "@/v5/ElevenLabsPage";
-import OamoPage from "@/v5/OamoPage";
 
-// Case studies in the new template, ported from the jofo.design canvas artboards
+// Case studies in the new template, ported from the jofo.design canvas artboards.
+// Oamo is hidden for now (redirects to /, next.config.ts); tools/canvas-port HIDE_OAMO brings it back.
 const PAGES = {
   anchorage: { title: "Anchorage Digital", Page: AnchoragePage },
   chipp: { title: "Chipp.ai", Page: ChippPage },
-  oamo: { title: "Oamo", Page: OamoPage },
   elevenlabs: { title: "ElevenLabs", Page: ElevenLabsPage },
 } as const;
 type Slug = keyof typeof PAGES;
