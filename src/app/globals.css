@@ -9,6 +9,9 @@
 
   --serif: var(--font-gelica), Georgia, serif;
   --sans: var(--font-public-sans), system-ui, sans-serif;
+  /* Geist Mono and Instrument Serif are gone (site type is Public Sans + Gelica only) */
+  --font-geist-mono: var(--font-public-sans);
+  --font-instrument-serif: var(--font-gelica);
 
   /* Width of the project panels (breakout, after robwinters.github.io): wider than the 960px
      text column, up to 1440px, always leaving at least 48px each side. The hero's outer grid
