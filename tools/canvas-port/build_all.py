@@ -1,6 +1,6 @@
 import re, subprocess, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import dc2tsx
+import dc2tsx, calloused
 SRC = os.environ.get('CANVAS_DIR', 'canvas/project') + '/'  # the canvas artboards (*.dc.html)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/v5/')
 os.makedirs(OUT, exist_ok=True)
@@ -42,5 +42,7 @@ for f, name in PAGES:
         out = re.sub(r"href: '/design/[^']*'", 'href: undefined', out)
     if HIDE_OAMO and name == 'Oamo':
         continue
+    if name == 'Home':
+        out = calloused.patch(out)
     open(OUT + name + 'Page.tsx', 'w').write(out)
     print(name, len(out))
