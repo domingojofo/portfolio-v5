@@ -1,10 +1,12 @@
 "use client";
-// "You're in calloused hands": the work reveal at the end of the home page (Jofo, Dec 16; mechanic after the
-// "We close that gap" section on bymonolog.com). It lives inside the pinned You're in layer of HomePage's stage and
-// is driven by how far the stage has scrolled:
-//   1. "You're [ ] in / calloused hands": a window opens between "You're" and "in" and starts flicking through work
-//   2. the window grows into a big frame and keeps cycling (scroll and time both advance it), the words fall away
-//   3. the frame goes, and the paper slowly fades to dark
+// "You're in calloused hands": the work reveal at the end of the home page (Jofo, Dec 16). The mechanic follows the
+// "We close that gap" section on bymonolog.com: the two halves of the line come in from either side of the screen and
+// close over a small card in the middle, which opens from its centre (clip-path) and flicks through the work.
+// It lives inside the pinned You're in layer of HomePage's stage and is driven by how far the stage has scrolled:
+//   1. "You're in" slides in from the left and "calloused hands" from the right, letter by letter, while the card opens
+//   2. they close in until they just tuck over the card's edges (wider than monolog's full overlap, so the ink stays
+//      readable on the paper), and the card keeps cycling
+//   3. the line and the card go, and the paper slowly fades to dark
 //   4. "calloused hands" comes back as dark type with a shine running through it
 //   5. a short paragraph in Jofo's voice
 // After that the stage's pixel dissolve takes it into the footer (dissolveStart in HomePage).
@@ -14,34 +16,40 @@ import React, { useEffect, useRef } from "react";
 // The work pieces, cut one by one out of the Figma interview deck frame (without its background)
 export const WORK_REEL = Array.from({ length: 22 }, (_, i) => `/v5/work-reel/${String(i + 1).padStart(2, "0")}.webp`);
 
+const LEFT = "You’re in";
+const RIGHT = "calloused hands";
+
 // Where each part sits on the scene's own 0..1 (the scene ends where the footer dissolve starts)
 const T = {
-  open: [0.05, 0.2], // window opens in the headline
-  grow: [0.24, 0.42], // window grows into the big frame, words fall away
-  leave: [0.56, 0.66], // frame leaves
-  dark: [0.56, 0.74], // paper to dark, slowly
-  title: [0.68, 0.82], // "calloused hands" lands, shine sweeps through
-  para: [0.82, 0.93], // paragraph
+  close: [0.0, 0.34], // the halves travel in and meet (eased out, like monolog's: fast, then settling)
+  letters: [0.02, 0.2], // the letters fade in, staggered from the outside in
+  card: [0.02, 0.3], // the card opens from its centre
+  leave: [0.5, 0.6], // the line and the card leave
+  dark: [0.52, 0.72], // paper to dark, slowly
+  title: [0.66, 0.8], // "calloused hands" lands, shine sweeps through
+  para: [0.8, 0.92], // paragraph
 };
 const SCENE_END = 0.8; // share of the stage the scene uses; HomePage's dissolveStart sits just after it
 const PAPER = [217, 217, 210];
 const DARK = [14, 17, 20];
-const AUTO_MS = 650; // the reel also ticks on its own, so it keeps moving when the scroll rests
+const CYCLE_MS = 550; // the card flicks to the next piece on a timer, as monolog's does
+const SMOOTH = 0.14; // the scene eases toward the scroll position each frame, so it glides instead of stepping
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const seg = (q: number, [a, b]: number[]) => clamp((q - a) / (b - a));
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const expoOut = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -8 * t));
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export default function CallousedHands() {
   const root = useRef<HTMLDivElement>(null);
   const bg = useRef<HTMLDivElement>(null);
-  const words = useRef<HTMLHeadingElement>(null);
-  const slot = useRef<HTMLSpanElement>(null);
-  const frame = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLHeadingElement>(null);
+  const left = useRef<HTMLSpanElement>(null);
+  const right = useRef<HTMLSpanElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
-  const count = useRef<HTMLSpanElement>(null);
   const dark = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const para = useRef<HTMLParagraphElement>(null);
@@ -53,86 +61,80 @@ export default function CallousedHands() {
     const stage = el.closest("[data-ch-stage]") as HTMLElement | null;
     if (!scroller || !stage) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lettersL = Array.from(left.current!.querySelectorAll<HTMLElement>("[data-l]"));
+    const lettersR = Array.from(right.current!.querySelectorAll<HTMLElement>("[data-l]"));
     let raf = 0,
-      shown = -1,
-      auto = 0,
+      shown = 0,
       lastTick = performance.now(),
-      q = 0;
+      q = -1; // the eased position; -1 = not placed yet
 
     const show = (i: number) => {
       i = ((i % WORK_REEL.length) + WORK_REEL.length) % WORK_REEL.length;
       if (i === shown) return;
       const prev = imgs.current[shown];
-      if (prev) prev.style.visibility = "hidden";
+      if (prev) prev.style.opacity = "0";
       const next = imgs.current[i];
-      if (next) next.style.visibility = "visible";
+      if (next) next.style.opacity = "1";
       shown = i;
-      if (count.current) count.current.textContent = `${String(i + 1).padStart(2, "0")} / ${WORK_REEL.length}`;
     };
 
-    const frameRect = () => {
-      // the inline slot's box, in the scene's own pixels (the page can be scaled by the viewport switcher)
-      const R = el.getBoundingClientRect();
-      const k = R.width / el.offsetWidth || 1;
-      const s = slot.current!.getBoundingClientRect();
-      return { x: (s.left - R.left) / k, y: (s.top - R.top) / k, w: s.width / k, h: s.height / k, W: el.offsetWidth, H: el.offsetHeight };
+    // Letters fade in from the outer ends toward the join (monolog: each letter from 80px out, slightly squashed)
+    const letters = (list: HTMLElement[], t: number, dir: number, fromEnd: boolean) => {
+      const n = list.length;
+      list.forEach((l, i) => {
+        const k = fromEnd ? n - 1 - i : i;
+        const s = still ? 1 : ease(clamp(t * 1.8 - (k / n) * 0.8));
+        l.style.opacity = String(s);
+        l.style.transform = s >= 1 ? "" : `translate(${(dir * 80 * (1 - s)).toFixed(1)}px, 0) scale(1, ${(0.95 + 0.05 * s).toFixed(3)})`;
+      });
     };
 
     const render = (now: number) => {
       raf = 0;
       const span = stage.offsetHeight - scroller.clientHeight;
-      const P = (scroller.scrollTop - stage.offsetTop) / span;
-      q = clamp(P / SCENE_END);
+      const target = clamp((scroller.scrollTop - stage.offsetTop) / span / SCENE_END);
+      q = q < 0 || still ? target : lerp(q, target, SMOOTH);
+      if (Math.abs(q - target) < 0.0004) q = target;
 
-      const open = ease(seg(q, T.open));
-      const grow = easeInOut(seg(q, T.grow));
+      const close = expoOut(seg(q, T.close));
+      const lt = seg(q, T.letters);
+      const open = expoOut(seg(q, T.card));
       const leave = easeInOut(seg(q, T.leave));
       const d = easeInOut(seg(q, T.dark));
       const ti = ease(seg(q, T.title));
       const pa = ease(seg(q, T.para));
 
-      // 1. the window opens between "You're" and "in" (the words part to make room)
-      slot.current!.style.width = `${(open * 1.9).toFixed(3)}em`;
-      slot.current!.style.marginRight = `${(open * 0.26).toFixed(3)}em`;
-      // 2. the words fall away as the frame grows
-      const w = words.current!;
-      w.style.opacity = String(1 - ease(clamp(grow * 1.4)));
-      w.style.filter = grow > 0 ? `blur(${(grow * 10).toFixed(2)}px)` : "";
-      w.style.transform = `scale(${(1 - grow * 0.06).toFixed(4)})`;
+      // 1-2. the halves come in from 30% of the screen width out and meet at the join
+      const W = el.offsetWidth;
+      const gap = W * 0.3 * (1 - close);
+      left.current!.style.transform = `translateX(${(-gap).toFixed(1)}px)`;
+      right.current!.style.transform = `translateX(${gap.toFixed(1)}px)`;
+      letters(lettersL, lt, -1, false);
+      letters(lettersR, lt, 1, true);
 
-      // the frame follows the slot, then grows into a big centred frame (3:2, inside the protected gutter)
-      const r = frameRect();
-      const bigW = Math.min(1100, r.W - 2 * Math.max(32, Math.min(184, r.W * 0.12)), (r.H - 200) * 1.5);
-      const bigH = bigW / 1.5;
-      const bx = (r.W - bigW) / 2,
-        by = (r.H - bigH) / 2;
-      const f = frame.current!;
-      const x = lerp(r.x, bx, grow),
-        y = lerp(r.y, by, grow),
-        fw = lerp(r.w, bigW, grow),
-        fh = lerp(r.h, bigH, grow);
-      const sc = 1 - leave * 0.08;
-      f.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      f.style.width = `${fw.toFixed(1)}px`;
-      f.style.height = `${fh.toFixed(1)}px`;
-      f.style.opacity = String(open <= 0.001 ? 0 : 1 - leave);
-      f.style.scale = String(sc);
-      f.style.filter = leave > 0 ? `blur(${(leave * 8).toFixed(2)}px)` : "";
-      if (count.current) count.current.style.opacity = String(clamp((grow - 0.6) / 0.4) * (1 - leave));
+      // the card sits behind the join and opens from its centre
+      const c = card.current!;
+      const lw = left.current!, rw = right.current!;
+      c.style.left = `${((lw.offsetLeft + lw.offsetWidth + rw.offsetLeft) / 2).toFixed(1)}px`; // the join, not the line's middle
+      const inset = 50 * (1 - open);
+      c.style.clipPath = `inset(${inset.toFixed(2)}%)`;
+      c.style.opacity = String(1 - leave);
+      c.style.scale = String(1 - leave * 0.08);
 
-      // the reel: scroll moves it (one piece per ~1.2% of the scene while it is on screen), and it ticks on its own
-      const reeling = open > 0 && leave < 1;
-      if (reeling && !still && now - lastTick > AUTO_MS) {
-        auto++;
+      // 3. the line leaves (blurs out), the paper turns dark
+      const L = line.current!;
+      L.style.opacity = String(1 - leave);
+      L.style.filter = leave > 0 ? `blur(${(leave * 10).toFixed(2)}px)` : "";
+      const col = PAPER.map((v, i) => Math.round(lerp(v, DARK[i], d)));
+      bg.current!.style.backgroundColor = `rgb(${col.join(",")})`;
+      dark.current!.style.opacity = String(d);
+
+      // the reel flicks on a timer while the card is open
+      const reeling = open > 0.02 && leave < 1;
+      if (reeling && !still && now - lastTick > CYCLE_MS) {
+        show(shown + 1);
         lastTick = now;
       }
-      const byScroll = Math.floor(clamp((q - T.open[0]) / (T.leave[0] - T.open[0])) * WORK_REEL.length * 1.6);
-      show(byScroll + auto);
-
-      // 3. paper to dark
-      const c = PAPER.map((v, i) => Math.round(lerp(v, DARK[i], d)));
-      bg.current!.style.backgroundColor = `rgb(${c.join(",")})`;
-      dark.current!.style.opacity = String(d);
 
       // 4. "calloused hands" in dark type; the shine is a light band inside the letters (background-clip: text).
       // It sweeps left to right once with the scroll as the words land, then passes again every few seconds.
@@ -155,8 +157,9 @@ export default function CallousedHands() {
       p.style.opacity = String(pa);
       p.style.transform = `translateY(${((1 - pa) * 24).toFixed(1)}px)`;
 
-      // keep animating while the reel or the shine can still move on their own
-      if ((reeling || (ti > 0 && !still)) && P > -0.5 && P < 1.2) raf = requestAnimationFrame(render);
+      // keep going while the scene is still easing, or the reel or the shine can move on their own
+      const onStage = target > 0 && target < 1;
+      if (q !== target || ((reeling || ti > 0) && !still && onStage)) raf = requestAnimationFrame(render);
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(render);
@@ -177,6 +180,13 @@ export default function CallousedHands() {
     };
   }, []);
 
+  const split = (s: string) =>
+    Array.from(s).map((ch, i) => (
+      <span key={i} data-l="1" style={{ display: "inline-block", whiteSpace: "pre", opacity: 0, willChange: "transform, opacity" }}>
+        {ch}
+      </span>
+    ));
+
   return (
     <div ref={root} style={{ position: "absolute", inset: 0, overflow: "hidden", fontFamily: "'Public Sans', system-ui, sans-serif" }}>
       <div ref={bg} aria-hidden="true" style={{ position: "absolute", inset: 0, backgroundColor: "#D9D9D2" }} />
@@ -184,26 +194,23 @@ export default function CallousedHands() {
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.7, mixBlendMode: "multiply", backgroundImage: GRAIN }} />
       <div ref={dark} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0, mixBlendMode: "screen", backgroundImage: GRAIN_LIGHT }} />
 
-      {/* 1-2: "You're [work] in / calloused hands" */}
-      <h2 ref={words} aria-label="You’re in calloused hands" style={{ position: "absolute", inset: 0, margin: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", color: "#1D344A", willChange: "opacity, filter, transform" }}>
-        <span aria-hidden="true" style={{ display: "block", fontWeight: 400, fontSize: "clamp(44px, 6.7vw, 96px)", lineHeight: 1.05, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
-          You’re <span ref={slot} style={{ display: "inline-block", width: 0, height: "0.74em", verticalAlign: "-0.04em" }} />in
-        </span>
-        <span aria-hidden="true" style={{ display: "block", fontFamily: "var(--font-gelica), Georgia, serif", fontStyle: "italic", fontWeight: 300, fontSize: "clamp(56px, 8.9vw, 128px)", lineHeight: 1.05, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
-          calloused hands
+      {/* 1-2: "You're in [card] calloused hands" on one line; the card sits behind the join */}
+      <h2 ref={line} aria-label="You’re in calloused hands" style={{ position: "absolute", inset: 0, margin: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#1D344A", fontWeight: 400, fontSize: "clamp(30px, 4.7vw, 68px)", lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap", willChange: "opacity, filter" }}>
+        <span aria-hidden="true" style={{ position: "relative", display: "flex", alignItems: "center", gap: "3.2em" }}>
+          <span ref={card} style={{ position: "absolute", left: "50%", top: "50%", width: "3.6em", height: "2.9em", marginLeft: "-1.8em", marginTop: "-1.45em", overflow: "hidden", background: "#1D344A", clipPath: "inset(50%)", willChange: "clip-path" }}>
+            {WORK_REEL.map((src, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={src} ref={(n) => { imgs.current[i] = n; }} src={src} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: i === 0 ? 1 : 0 }} />
+            ))}
+          </span>
+          <span ref={left} style={{ position: "relative", display: "inline-block", willChange: "transform" }}>
+            {split(LEFT)}
+          </span>
+          <span ref={right} style={{ position: "relative", display: "inline-block", fontFamily: "var(--font-gelica), Georgia, serif", fontStyle: "italic", fontWeight: 300, fontSize: "1.12em", willChange: "transform" }}>
+            {split(RIGHT)}
+          </span>
         </span>
       </h2>
-
-      {/* the work frame: starts as the slot in the headline, grows, cycles */}
-      <div ref={frame} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, opacity: 0, overflow: "hidden", background: "#1D344A", transformOrigin: "50% 50%", willChange: "transform, width, height" }}>
-        {WORK_REEL.map((src, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={src} ref={(n) => { imgs.current[i] = n; }} src={src} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", visibility: i === 0 ? "visible" : "hidden" }} />
-        ))}
-      </div>
-      <span ref={count} aria-hidden="true" style={{ position: "absolute", left: "50%", bottom: 40, transform: "translateX(-50%)", fontSize: 12, letterSpacing: "0.08em", color: "rgba(29,52,74,0.6)", opacity: 0, fontVariantNumeric: "tabular-nums" }}>
-        01 / {WORK_REEL.length}
-      </span>
 
       {/* 4-5: on the dark */}
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 32px", pointerEvents: "none" }}>
