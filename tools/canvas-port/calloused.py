@@ -3,12 +3,29 @@
 # footer moves to the end of it. Applied to the generated HomePage.tsx by build_all.py, and safe to run on it again.
 import re, sys
 
-STAGE_H = '7200px'
+STAGE_H = '6400px'
 
 
 def patch(out):
-    if 'CallousedHands' in out and 'data-ch-stage' in out:
-        return out
+    if 'data-ch-stage' not in out:
+        out = structure(out)
+    # the stage pins while the ElevenLabs row is still on screen (its top 35% of its height below the top of the
+    # screen), so the scene's dark rises over the row as it fades (Jofo, Dec 16); the row starts fading right then
+    out = re.sub(r'"youreInTrigger": [-\d.]+', '"youreInTrigger": -0.35', out, count=1)
+    out = re.sub(r'"youreInPrefade": [-\d.]+', '"youreInPrefade": -0.35', out, count=1)
+    # ...and keeps fading under the scene's rising dark for youreInPrefadeEnd of a screen after the stage pins
+    if 'youreInPrefadeEnd' not in out:
+        out, n = re.subn(r'b = Math\.max\(a \+ 1, st\.offsetTop\)',
+                         "b = Math.max(a + 1, st.offsetTop + sc.clientHeight * this.num('youreInPrefadeEnd', 0.6))", out)
+        assert n == 1, 'prefade end'
+    # the stage length, also on a page that was patched before
+    out = re.sub(r'(data-ch-stage=\{"1"\} aria-label=\{"You\'re in, then the footer"\} style=\{\{height: ")\d+px"', r'\g<1>' + STAGE_H + '"', out)
+    # the layer appears at once: its own background starts clear and darkens with the scroll
+    out = re.sub(r'"youreInFade": [-\d.]+', '"youreInFade": 0.01', out, count=1)
+    return out
+
+
+def structure(out):
     out = out.replace('import { viewportBridge } from "./viewport";',
                       'import { viewportBridge } from "./viewport";\nimport CallousedHands from "./CallousedHands";', 1)
     # the stage: longer, and marked so the scene can find it
