@@ -159,12 +159,11 @@ export default function CallousedHands() {
 
       // 4. the shine: one light band crosses the whole line, left to right, as you scroll. Each letter clips its own
       // slice of it (background-clip: text), placed by where the letter sits, so the band runs on across both halves.
-      const L = line.current!.getBoundingClientRect();
       const sw = seg(q, T.shine) * SHINE_PASSES;
       const pass = still ? 1 : sw >= SHINE_PASSES ? 1 : sw % 1;
-      const band = L.width * 0.14;
-      const x = lerp(-band * 2, L.width + band * 2, easeInOut(pass)); // the band's centre, from the line's left
       const rect = left.current!.parentElement!.getBoundingClientRect();
+      const band = rect.width * 0.14;
+      const x = lerp(-band * 2, rect.width + band * 2, easeInOut(pass)); // the band's centre, from the line's left
       all.forEach((l) => {
         const r = l.getBoundingClientRect();
         const bx = x - (r.left - rect.left);
