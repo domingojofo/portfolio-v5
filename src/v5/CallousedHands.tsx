@@ -145,6 +145,7 @@ export default function CallousedHands() {
     // the page's own paper behind the scroll layer shows at the edges (the edge flare shifts the page a pixel), so it
     // darkens with the scene
     const paper = scroller.parentElement?.parentElement as HTMLElement | null;
+    const paperWas = (paper && paper.style.backgroundColor) || "#D9D9D2"; // restored as it was (clearing it would blank the hero)
     let lastQ = -2, lastD = -1;
     // While the scene holds the screen, the page's edge flare (an SVG displacement filter over the whole scroll layer)
     // and the blur strips are switched off: on the flat dark they barely show, and they cost most of each frame.
@@ -185,7 +186,7 @@ export default function CallousedHands() {
         lastD = d;
         bg.current!.style.backgroundColor = `rgba(${DARK},${d.toFixed(3)})`;
         grain.current!.style.opacity = d.toFixed(3);
-        if (paper) paper.style.backgroundColor = d > 0 ? `rgb(${[217, 217, 210].map((v, i) => Math.round(lerp(v, [14, 17, 20][i], d))).join(",")})` : "";
+        if (paper) paper.style.backgroundColor = d > 0 ? `rgb(${[217, 217, 210].map((v, i) => Math.round(lerp(v, [14, 17, 20][i], d))).join(",")})` : paperWas;
       }
 
       // 2. the halves come in from either side and meet at the card's edges, then keep inching in over it; the card
@@ -253,7 +254,7 @@ export default function CallousedHands() {
     return () => {
       scroller.removeEventListener("scroll", kick);
       window.removeEventListener("resize", onResize);
-      if (paper) paper.style.backgroundColor = "";
+      if (paper) paper.style.backgroundColor = paperWas;
       setCalm(false);
       cancelAnimationFrame(raf);
       clearInterval(timer);
