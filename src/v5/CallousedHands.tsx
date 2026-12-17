@@ -243,6 +243,12 @@ export default function CallousedHands() {
       (im.decode ? im.decode() : Promise.resolve()).then(learn, learn);
     });
     size(0);
+    // the words' widths depend on the fonts: measure again once they're in
+    document.fonts?.ready.then(() => {
+      em = 0;
+      lastQ = -2;
+      kick();
+    });
     kick();
     return () => {
       scroller.removeEventListener("scroll", kick);
