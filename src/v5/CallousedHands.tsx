@@ -29,7 +29,8 @@ const T = {
   close: [0.03, 0.3], // the halves travel in and meet (eased out, like monolog's: fast, then settling)
   letters: [0.03, 0.18], // the letters fade in, staggered from the outside in
   card: [0.05, 0.22], // the card opens from its centre
-  shine: [0.06, 0.7], // the shine crosses the line SHINE_PASSES times over this stretch
+  shine: [0.2, 0.7], // the shine crosses the line SHINE_PASSES times over this stretch, once the letters are in
+  creep: [0.26, 0.68], // after they meet, the halves keep inching in over the card's edges as you scroll (monolog)
   para: [0.32, 0.5], // the paragraph rises from the bottom
 };
 const SHINE_PASSES = 2;
@@ -37,8 +38,10 @@ const FOOTER_AT = 0.68; // the footer behind the scene is only shown once the di
 const DARK = "14,17,20";
 const CYCLE_MS = 650; // the card flicks to the next piece on a timer, as monolog's does
 const RESIZE_MS = 240; // how long the card takes to take the next piece's shape
-const BOX = { w: 4.6, h: 3.3 }; // the largest the card gets, in em of the line (the halves stop at its edges)
-const SMOOTH = 0.3; // the scene eases toward the scroll position each frame, so it glides instead of stepping
+const BOX = { w: 4.6, h: 3.3 }; // the largest the card gets, in em of the line
+const PAD = 0.35; // em between the card's widest edge and the words when they first meet
+const CREEP = 0.9; // em each half then inches in over the card
+const SMOOTH = 0.35; // the scene eases toward the scroll position each frame, so it glides instead of stepping
 const TEXT = "#D3D2CA"; // light type on the dark
 const GLOW = "#FFFDF4"; // the shine's band
 
@@ -60,6 +63,8 @@ export default function CallousedHands() {
   const noise = useRef<HTMLDivElement>(null);
   const imgs = useRef<(HTMLImageElement | null)[]>([]);
   const para = useRef<HTMLParagraphElement>(null);
+  const shineL = useRef<HTMLSpanElement>(null);
+  const shineR = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const el = root.current;
@@ -75,7 +80,6 @@ export default function CallousedHands() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const lettersL = Array.from(left.current!.querySelectorAll<HTMLElement>("[data-l]"));
     const lettersR = Array.from(right.current!.querySelectorAll<HTMLElement>("[data-l]"));
-    const all = [...lettersL, ...lettersR];
     const aspect: number[] = WORK_REEL.map(() => 4 / 3); // width / height, filled in as each piece decodes
     let reeling = false;
     const tick = () => {
@@ -102,7 +106,6 @@ export default function CallousedHands() {
       const c = card.current!, f = fit(i);
       c.style.width = `${f.w.toFixed(3)}em`;
       c.style.height = `${f.h.toFixed(3)}em`;
-      c.style.marginTop = `${(-f.h / 2).toFixed(3)}em`;
     };
     const show = (i: number) => {
       i = ((i % WORK_REEL.length) + WORK_REEL.length) % WORK_REEL.length;
@@ -115,15 +118,49 @@ export default function CallousedHands() {
       size(i);
     };
 
-    // Letters fade in from the outer ends toward the join (monolog: each letter from 80px out, slightly squashed)
+    // Letters fade in from the outer ends toward the middle (monolog: each letter from 80px out, slightly squashed).
+    // Each letter's last written value is kept, so a settled letter is never touched again.
+    const lastS = new Map<HTMLElement, number>();
     const letters = (list: HTMLElement[], t: number, dir: number, fromEnd: boolean) => {
       const n = list.length;
       list.forEach((l, i) => {
         const k = fromEnd ? n - 1 - i : i;
-        const s = still ? 1 : ease(clamp(t * 1.8 - (k / n) * 0.8));
-        l.style.opacity = String(s);
-        l.style.transform = s >= 1 ? "" : `translate(${(dir * 80 * (1 - s)).toFixed(1)}px, 0) scale(1, ${(0.95 + 0.05 * s).toFixed(3)})`;
+        const v = still ? 1 : ease(clamp(t * 1.8 - (k / n) * 0.8));
+        const sv = Math.round(v * 200) / 200;
+        if (lastS.get(l) === sv) return;
+        lastS.set(l, sv);
+        l.style.opacity = String(sv);
+        l.style.transform = sv >= 1 ? "" : `translate(${(dir * 80 * (1 - sv)).toFixed(1)}px, 0) scale(1, ${(0.95 + 0.05 * sv).toFixed(3)})`;
       });
+    };
+
+    // sizes that only change on resize: read once, never mid-frame
+    let em = 0, wL = 0, wR = 0, H = 0;
+    const measure = () => {
+      em = parseFloat(getComputedStyle(line.current!).fontSize) || 60;
+      wL = left.current!.offsetWidth;
+      wR = right.current!.offsetWidth;
+      H = el.offsetHeight;
+    };
+    // the page's own paper behind the scroll layer shows at the edges (the edge flare shifts the page a pixel), so it
+    // darkens with the scene
+    const paper = scroller.parentElement?.parentElement as HTMLElement | null;
+    let lastQ = -2, lastD = -1;
+    // While the scene holds the screen, the page's edge flare (an SVG displacement filter over the whole scroll layer)
+    // and the blur strips are switched off: on the flat dark they barely show, and they cost most of each frame.
+    const flareLayer = scroller.parentElement as HTMLElement | null;
+    const strips = paper ? (Array.from(paper.children) as HTMLElement[]).filter((n) => n.style.zIndex === "1") : [];
+    let calm = false, flareWas = "";
+    const setCalm = (on: boolean) => {
+      if (on === calm) return;
+      calm = on;
+      if (flareLayer) {
+        if (on) {
+          flareWas = flareLayer.style.filter;
+          flareLayer.style.filter = "none";
+        } else flareLayer.style.filter = flareWas;
+      }
+      strips.forEach((n) => (n.style.visibility = on ? "hidden" : ""));
     };
 
     const render = () => {
@@ -131,56 +168,57 @@ export default function CallousedHands() {
       const span = stage.offsetHeight - scroller.clientHeight;
       const target = clamp((scroller.scrollTop - stage.offsetTop) / span);
       q = q < 0 || still ? target : lerp(q, target, SMOOTH);
-      if (Math.abs(q - target) < 0.0004) q = target;
+      if (Math.abs(q - target) < 0.0005) q = target;
+      if (footer) {
+        const v = target >= FOOTER_AT ? "" : "hidden";
+        if (footer.style.visibility !== v) footer.style.visibility = v;
+      }
+      reeling = q > T.card[0] && target > 0 && target < 1;
+      setCalm(target > T.dark[1] && target < 1);
+      if (q === lastQ) return; // nothing moved: write nothing
+      lastQ = q;
+      if (!em) measure();
 
+      // 1. clear to dark over the last of the ElevenLabs row
       const d = easeInOut(seg(q, T.dark));
+      if (d !== lastD) {
+        lastD = d;
+        bg.current!.style.backgroundColor = `rgba(${DARK},${d.toFixed(3)})`;
+        grain.current!.style.opacity = d.toFixed(3);
+        if (paper) paper.style.backgroundColor = d > 0 ? `rgb(${[217, 217, 210].map((v, i) => Math.round(lerp(v, [14, 17, 20][i], d))).join(",")})` : "";
+      }
+
+      // 2. the halves come in from either side and meet at the card's edges, then keep inching in over it; the card
+      // sits in the middle of the screen
       const close = expoOut(seg(q, T.close));
+      const creep = easeInOut(seg(q, T.creep)) * CREEP * em;
+      const travel = el.offsetWidth * 0.3 * (1 - close);
+      const edge = (BOX.w / 2 + PAD) * em;
+      const xL = -edge - travel + creep; // right edge of "You're in", from the middle
+      const xR = edge + travel - creep; // left edge of "calloused hands"
+      left.current!.style.transform = `translate(${xL.toFixed(1)}px, -50%)`;
+      right.current!.style.transform = `translate(${xR.toFixed(1)}px, -50%)`;
       const lt = seg(q, T.letters);
-      const open = expoOut(seg(q, T.card));
-      const pa = ease(seg(q, T.para));
-
-      // 1. clear to dark over the fading ElevenLabs row; the footer waits behind until the dissolve
-      bg.current!.style.backgroundColor = `rgba(${DARK},${d.toFixed(3)})`;
-      grain.current!.style.opacity = String(d);
-      if (footer) footer.style.visibility = target >= FOOTER_AT ? "" : "hidden";
-
-      // 2. the halves come in from 30% of the screen width out and meet at the card's edges
-      const W = el.offsetWidth;
-      const gap = W * 0.3 * (1 - close);
-      left.current!.style.transform = `translateX(${(-gap).toFixed(1)}px)`;
-      right.current!.style.transform = `translateX(${gap.toFixed(1)}px)`;
       letters(lettersL, lt, -1, false);
       letters(lettersR, lt, 1, true);
+      card.current!.style.clipPath = `inset(${(50 * (1 - expoOut(seg(q, T.card)))).toFixed(2)}%)`;
 
-      // the card sits at the join and opens from its centre
-      const c = card.current!;
-      const lw = left.current!, rw = right.current!;
-      const join = (lw.offsetLeft + lw.offsetWidth + rw.offsetLeft) / 2; // the join, not the line's middle
-      c.style.left = `${join.toFixed(1)}px`;
-      c.style.translate = "-50% 0";
-      c.style.clipPath = `inset(${(50 * (1 - open)).toFixed(2)}%)`;
-
-      // 3. the reel and the grain run on their own timer while the card is open (see tick)
-      reeling = open > 0.02 && target > 0 && target < 1;
-
-      // 4. the shine: one light band crosses the whole line, left to right, as you scroll. Each letter clips its own
-      // slice of it (background-clip: text), placed by where the letter sits, so the band runs on across both halves.
+      // 3. the shine: one light band crosses the whole line with the scroll. It's a copy of each half's words that
+      // only shows the band (background-clip: text), so a frame moves two backgrounds, not every letter.
       const sw = seg(q, T.shine) * SHINE_PASSES;
-      const pass = still ? 1 : sw >= SHINE_PASSES ? 1 : sw % 1;
-      // positions come from offsets (no layout reads mid-frame), plus each half's slide
-      const lineW = lw.parentElement!.offsetWidth;
-      const band = lineW * 0.14;
-      const x = lerp(-band * 2, lineW + band * 2, easeInOut(pass)); // the band's centre, from the line's left
-      all.forEach((l) => {
-        const half = l.parentElement === lw ? lw.offsetLeft - gap : rw.offsetLeft + gap;
-        const bx = x - (half + l.offsetLeft);
-        l.style.backgroundImage = `linear-gradient(100deg, ${TEXT} ${(bx - band).toFixed(1)}px, ${GLOW} ${bx.toFixed(1)}px, ${TEXT} ${(bx + band).toFixed(1)}px)`;
-      });
+      const pass = still || sw >= SHINE_PASSES ? 1 : sw % 1;
+      const band = (wL + wR) * 0.22;
+      const x0 = xL - wL - band, x1 = xR + wR + band;
+      const x = lerp(x0, x1, easeInOut(pass)); // the band's centre, from the middle of the screen
+      shineL.current!.style.backgroundPosition = `${(x - (xL - wL) - band / 2).toFixed(1)}px 0`;
+      shineR.current!.style.backgroundPosition = `${(x - xR - band / 2).toFixed(1)}px 0`;
+      shineL.current!.style.backgroundSize = shineR.current!.style.backgroundSize = `${band.toFixed(0)}px 100%`;
 
-      // 5. the paragraph rises from the bottom of the screen to just under the line
+      // 4. the paragraph rises from the bottom of the screen to just under the line
+      const pa = ease(seg(q, T.para));
       const p = para.current!;
-      p.style.opacity = String(clamp(pa * 1.6));
-      p.style.transform = `translateY(${((1 - pa) * el.offsetHeight * 0.5).toFixed(1)}px)`;
+      p.style.opacity = clamp(pa * 1.6).toFixed(3);
+      p.style.transform = `translateY(${((1 - pa) * H * 0.5).toFixed(1)}px)`;
       // keep going while the scene is still easing toward the scroll
       if (q !== target) raf = requestAnimationFrame(render);
     };
@@ -188,7 +226,12 @@ export default function CallousedHands() {
       if (!raf) raf = requestAnimationFrame(render);
     };
     scroller.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", kick);
+    const onResize = () => {
+      em = 0;
+      lastQ = -2;
+      kick();
+    };
+    window.addEventListener("resize", onResize);
     // decode every piece up front so the reel never shows a blank frame, and learn its shape
     WORK_REEL.forEach((src, i) => {
       const im = new Image();
@@ -203,7 +246,9 @@ export default function CallousedHands() {
     kick();
     return () => {
       scroller.removeEventListener("scroll", kick);
-      window.removeEventListener("resize", kick);
+      window.removeEventListener("resize", onResize);
+      if (paper) paper.style.backgroundColor = "";
+      setCalm(false);
       cancelAnimationFrame(raf);
       clearInterval(timer);
       if (footer) footer.style.visibility = "";
@@ -212,10 +257,17 @@ export default function CallousedHands() {
 
   const split = (s: string) =>
     Array.from(s).map((ch, i) => (
-      <span key={i} data-l="1" style={{ display: "inline-block", whiteSpace: "pre", opacity: 0, color: TEXT, WebkitTextFillColor: "transparent", backgroundColor: TEXT, WebkitBackgroundClip: "text", backgroundClip: "text", paddingBottom: "0.1em", marginBottom: "-0.1em", willChange: "transform, opacity" }}>
+      <span key={i} data-l="1" style={{ display: "inline-block", whiteSpace: "pre", opacity: 0 }}>
         {ch}
       </span>
     ));
+  // the shine layer over each half: the same words, showing only the light band
+  const shine = (s: string, ref: React.RefObject<HTMLSpanElement | null>) => (
+    <span ref={ref} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, whiteSpace: "pre", color: "transparent", WebkitTextFillColor: "transparent", backgroundImage: `linear-gradient(100deg, rgba(255,253,244,0) 0%, ${GLOW} 50%, rgba(255,253,244,0) 100%)`, backgroundRepeat: "no-repeat", backgroundSize: "0 100%", WebkitBackgroundClip: "text", backgroundClip: "text", pointerEvents: "none" }}>
+      {s}
+    </span>
+  );
+  const half = { position: "absolute", top: "50%", display: "inline-block", whiteSpace: "pre", fontKerning: "none", willChange: "transform" } as const; // no kerning, so the shine copy lines up with the split letters
 
   return (
     <div ref={root} style={{ position: "absolute", inset: 0, overflow: "hidden", fontFamily: "'Public Sans', system-ui, sans-serif" }}>
@@ -223,32 +275,32 @@ export default function CallousedHands() {
       {/* a faint light grain on the dark, like the paper's on the hero */}
       <div ref={grain} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0, mixBlendMode: "screen", backgroundImage: GRAIN_LIGHT }} />
 
-      {/* "You're in [card] calloused hands" on one line; the card sits at the join */}
-      <h2 ref={line} aria-label="You’re in calloused hands" style={{ position: "absolute", inset: 0, margin: 0, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 400, fontSize: "clamp(30px, 4.7vw, 68px)", lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
-        <span aria-hidden="true" style={{ position: "relative", display: "flex", alignItems: "center", gap: `${BOX.w + 0.5}em` }}>
-          <span ref={card} style={{ position: "absolute", left: "50%", top: "50%", width: `${BOX.w}em`, height: `${BOX.h}em`, marginTop: `${-BOX.h / 2}em`, overflow: "hidden", background: "#1B2026", clipPath: "inset(50%)", transition: `width ${RESIZE_MS}ms cubic-bezier(.22,1,.36,1), height ${RESIZE_MS}ms cubic-bezier(.22,1,.36,1), margin-top ${RESIZE_MS}ms cubic-bezier(.22,1,.36,1)`, willChange: "clip-path" }}>
-            {WORK_REEL.map((src, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={src} ref={(n) => { imgs.current[i] = n; }} src={src} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: i === 0 ? 1 : 0 }} />
-            ))}
-            {/* moving grain over the pieces */}
-            <span ref={noise} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.55, mixBlendMode: "overlay", backgroundImage: GRAIN_CARD }} />
-          </span>
-          <span ref={left} style={{ position: "relative", display: "inline-block", willChange: "transform" }}>
-            {split(LEFT)}
-          </span>
-          <span ref={right} style={{ position: "relative", display: "inline-block", fontFamily: "var(--font-gelica), Georgia, serif", fontStyle: "italic", fontWeight: 300, fontSize: "1.12em", willChange: "transform" }}>
-            {split(RIGHT)}
-          </span>
+      {/* "You're in [card] calloused hands": the card is in the middle of the screen, the words close in on it */}
+      <h2 ref={line} aria-label="You’re in calloused hands" style={{ position: "absolute", left: "50%", top: "50%", width: 0, height: 0, margin: 0, color: TEXT, fontWeight: 400, fontSize: "clamp(30px, 4.7vw, 68px)", lineHeight: 1, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
+        <span ref={card} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, translate: "-50% -50%", width: `${BOX.w}em`, height: `${BOX.h}em`, overflow: "hidden", background: "#1B2026", clipPath: "inset(50%)", transition: `width ${RESIZE_MS}ms cubic-bezier(.22,1,.36,1), height ${RESIZE_MS}ms cubic-bezier(.22,1,.36,1)` }}>
+          {WORK_REEL.map((src, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={src} ref={(n) => { imgs.current[i] = n; }} src={src} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: i === 0 ? 1 : 0 }} />
+          ))}
+          {/* moving grain over the pieces */}
+          <span ref={noise} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.55, mixBlendMode: "overlay", backgroundImage: GRAIN_CARD }} />
+        </span>
+        <span ref={left} aria-hidden="true" style={{ ...half, right: 0 }}>
+          {split(LEFT)}
+          {shine(LEFT, shineL)}
+        </span>
+        <span ref={right} aria-hidden="true" style={{ ...half, left: 0, fontFamily: "var(--font-gelica), Georgia, serif", fontStyle: "italic", fontWeight: 300, fontSize: "1.12em" }}>
+          {split(RIGHT)}
+          {shine(RIGHT, shineR)}
         </span>
       </h2>
 
       {/* the paragraph, under the line once it rises */}
       <div style={{ position: "absolute", left: 0, right: 0, top: "calc(50% + clamp(96px, 8.4vw, 132px))", display: "flex", justifyContent: "center", padding: "0 32px", pointerEvents: "none" }}>
-        <p ref={para} style={{ margin: 0, maxWidth: 560, opacity: 0, textAlign: "center", fontSize: "clamp(17px, 1.45vw, 21px)", lineHeight: 1.55, fontWeight: 300, color: "rgba(233,233,228,0.72)", pointerEvents: "auto", willChange: "transform, opacity" }}>
-          Ten years in, I still do the work with my own hands. I sketch it, prototype it, sit in on the research
-          calls, and sweat the last two percent nobody asked for. The tools keep changing. The care doesn’t. Bring
-          me the messy problem.
+        <p ref={para} style={{ margin: 0, maxWidth: 640, opacity: 0, textAlign: "center", fontSize: "clamp(17px, 1.45vw, 21px)", lineHeight: 1.55, fontWeight: 300, color: "rgba(233,233,228,0.72)", pointerEvents: "auto", willChange: "transform, opacity" }}>
+          Ten years in, I still do the work with my own hands.
+          <br />
+          The tools keep changing. The care doesn’t.
         </p>
       </div>
     </div>
