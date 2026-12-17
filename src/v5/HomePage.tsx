@@ -834,7 +834,7 @@ class Logic extends React.Component<any, any> {
     const topDefs = [
       { id: 'intro', label: 'Intro', go: () => this.scrollTo(0) },
       { id: 'work', label: 'Work', go: () => this.scrollTo(this.work ? this.work.offsetTop - 120 : 0) },
-      { id: 'about', label: 'About', go: () => { window.location.href = '/about'; } }
+      { id: 'about', label: 'About', go: () => { window.dispatchEvent(new CustomEvent('v5:leave', { detail: '/about' })); } }
     ];
     const tops = topDefs.map((d, i) => ({
       label: d.label,

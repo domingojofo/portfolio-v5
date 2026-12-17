@@ -21,6 +21,9 @@ def patch(out):
     out = out.replace("this.num('youreInPrefadeEnd', 0.6))", "this.num('youreInPrefadeEnd', 0.2))")
     out = re.sub(r'"dissolveStart": [\d.]+,', '"dissolveStart": 0.7,', out, count=1)
     out = re.sub(r'"dissolveLength": [\d.]+,', '"dissolveLength": 0.26,', out, count=1)
+    # the home nav's About item is a button that set window.location; it now asks NavLeave (src/v5/NavLeave.tsx) to
+    # stagger the nav out first
+    out = out.replace("go: () => { window.location.href = '/about'; } }", "go: () => { window.dispatchEvent(new CustomEvent('v5:leave', { detail: '/about' })); } }")
     # the stage length, also on a page that was patched before
     out = re.sub(r'(data-ch-stage=\{"1"\} aria-label=\{"You\'re in, then the footer"\} style=\{\{height: ")\d+px"', r'\g<1>' + STAGE_H + '"', out)
     # the layer appears at once: its own background starts clear and darkens with the scroll
