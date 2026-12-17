@@ -25,20 +25,20 @@ const RIGHT = "calloused hands";
 // Where each part sits on the stage's 0..1 (0 = the stage pins, 1 = the end of the stage; the footer dissolve runs
 // from HomePage's dissolveStart, 0.82, to 0.98)
 const T = {
-  dark: [0, 0.1], // clear to dark, while ElevenLabs fades under it
-  close: [0.04, 0.36], // the halves travel in and meet (eased out, like monolog's: fast, then settling)
-  letters: [0.05, 0.22], // the letters fade in, staggered from the outside in
-  card: [0.06, 0.28], // the card opens from its centre
-  shine: [0.08, 0.82], // the shine crosses the line SHINE_PASSES times over this stretch
-  para: [0.44, 0.62], // the paragraph rises from the bottom
+  dark: [0, 0.07], // clear to dark, while the last of ElevenLabs fades under it
+  close: [0.03, 0.3], // the halves travel in and meet (eased out, like monolog's: fast, then settling)
+  letters: [0.03, 0.18], // the letters fade in, staggered from the outside in
+  card: [0.05, 0.22], // the card opens from its centre
+  shine: [0.06, 0.7], // the shine crosses the line SHINE_PASSES times over this stretch
+  para: [0.32, 0.5], // the paragraph rises from the bottom
 };
-const SHINE_PASSES = 3;
-const FOOTER_AT = 0.8; // the footer behind the scene is only shown once the dissolve is about to start
+const SHINE_PASSES = 2;
+const FOOTER_AT = 0.68; // the footer behind the scene is only shown once the dissolve is about to start
 const DARK = "14,17,20";
 const CYCLE_MS = 650; // the card flicks to the next piece on a timer, as monolog's does
 const RESIZE_MS = 240; // how long the card takes to take the next piece's shape
 const BOX = { w: 4.6, h: 3.3 }; // the largest the card gets, in em of the line (the halves stop at its edges)
-const SMOOTH = 0.14; // the scene eases toward the scroll position each frame, so it glides instead of stepping
+const SMOOTH = 0.3; // the scene eases toward the scroll position each frame, so it glides instead of stepping
 const TEXT = "#D3D2CA"; // light type on the dark
 const GLOW = "#FFFDF4"; // the shine's band
 
@@ -77,6 +77,17 @@ export default function CallousedHands() {
     const lettersR = Array.from(right.current!.querySelectorAll<HTMLElement>("[data-l]"));
     const all = [...lettersL, ...lettersR];
     const aspect: number[] = WORK_REEL.map(() => 4 / 3); // width / height, filled in as each piece decodes
+    let reeling = false;
+    const tick = () => {
+      if (!reeling || still) return;
+      const now = performance.now();
+      if (now - lastTick > CYCLE_MS) {
+        show(shown + 1);
+        lastTick = now;
+      }
+      noise.current!.style.backgroundPosition = `${Math.floor(Math.random() * 240)}px ${Math.floor(Math.random() * 240)}px`;
+    };
+    const timer = window.setInterval(tick, 110);
     let raf = 0,
       shown = 0,
       lastTick = performance.now(),
@@ -115,7 +126,7 @@ export default function CallousedHands() {
       });
     };
 
-    const render = (now: number) => {
+    const render = () => {
       raf = 0;
       const span = stage.offsetHeight - scroller.clientHeight;
       const target = clamp((scroller.scrollTop - stage.offsetTop) / span);
@@ -149,24 +160,20 @@ export default function CallousedHands() {
       c.style.translate = "-50% 0";
       c.style.clipPath = `inset(${(50 * (1 - open)).toFixed(2)}%)`;
 
-      // 3. the reel flicks on a timer while the card is open, and the grain over it moves every frame
-      const reeling = open > 0.02;
-      if (reeling && !still && now - lastTick > CYCLE_MS) {
-        show(shown + 1);
-        lastTick = now;
-      }
-      if (reeling && !still) noise.current!.style.backgroundPosition = `${Math.floor(Math.random() * 240)}px ${Math.floor(Math.random() * 240)}px`;
+      // 3. the reel and the grain run on their own timer while the card is open (see tick)
+      reeling = open > 0.02 && target > 0 && target < 1;
 
       // 4. the shine: one light band crosses the whole line, left to right, as you scroll. Each letter clips its own
       // slice of it (background-clip: text), placed by where the letter sits, so the band runs on across both halves.
       const sw = seg(q, T.shine) * SHINE_PASSES;
       const pass = still ? 1 : sw >= SHINE_PASSES ? 1 : sw % 1;
-      const rect = left.current!.parentElement!.getBoundingClientRect();
-      const band = rect.width * 0.14;
-      const x = lerp(-band * 2, rect.width + band * 2, easeInOut(pass)); // the band's centre, from the line's left
+      // positions come from offsets (no layout reads mid-frame), plus each half's slide
+      const lineW = lw.parentElement!.offsetWidth;
+      const band = lineW * 0.14;
+      const x = lerp(-band * 2, lineW + band * 2, easeInOut(pass)); // the band's centre, from the line's left
       all.forEach((l) => {
-        const r = l.getBoundingClientRect();
-        const bx = x - (r.left - rect.left);
+        const half = l.parentElement === lw ? lw.offsetLeft - gap : rw.offsetLeft + gap;
+        const bx = x - (half + l.offsetLeft);
         l.style.backgroundImage = `linear-gradient(100deg, ${TEXT} ${(bx - band).toFixed(1)}px, ${GLOW} ${bx.toFixed(1)}px, ${TEXT} ${(bx + band).toFixed(1)}px)`;
       });
 
@@ -174,10 +181,8 @@ export default function CallousedHands() {
       const p = para.current!;
       p.style.opacity = String(clamp(pa * 1.6));
       p.style.transform = `translateY(${((1 - pa) * el.offsetHeight * 0.5).toFixed(1)}px)`;
-
-      // keep going while the scene is still easing, or the reel can move on its own
-      const onStage = target > 0 && target < 1;
-      if (q !== target || (reeling && !still && onStage)) raf = requestAnimationFrame(render);
+      // keep going while the scene is still easing toward the scroll
+      if (q !== target) raf = requestAnimationFrame(render);
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(render);
@@ -200,6 +205,7 @@ export default function CallousedHands() {
       scroller.removeEventListener("scroll", kick);
       window.removeEventListener("resize", kick);
       cancelAnimationFrame(raf);
+      clearInterval(timer);
       if (footer) footer.style.visibility = "";
     };
   }, []);

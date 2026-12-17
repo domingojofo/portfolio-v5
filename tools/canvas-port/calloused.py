@@ -3,21 +3,24 @@
 # footer moves to the end of it. Applied to the generated HomePage.tsx by build_all.py, and safe to run on it again.
 import re, sys
 
-STAGE_H = '6400px'
+STAGE_H = '3600px'
 
 
 def patch(out):
     if 'data-ch-stage' not in out:
         out = structure(out)
-    # the stage pins while the ElevenLabs row is still on screen (its top 35% of its height below the top of the
-    # screen), so the scene's dark rises over the row as it fades (Jofo, Dec 16); the row starts fading right then
-    out = re.sub(r'"youreInTrigger": [-\d.]+', '"youreInTrigger": -0.35', out, count=1)
-    out = re.sub(r'"youreInPrefade": [-\d.]+', '"youreInPrefade": -0.35', out, count=1)
+    # the stage pins when the ElevenLabs row is almost out of view (70% of its strip above the screen), and the dark
+    # comes up over what's left of it (Jofo, Dec 17: faster, dark only once ElevenLabs is nearly gone)
+    out = re.sub(r'"youreInTrigger": [-\d.]+', '"youreInTrigger": 0.7', out, count=1)
+    out = re.sub(r'"youreInPrefade": [-\d.]+', '"youreInPrefade": 0.2', out, count=1)
     # ...and keeps fading under the scene's rising dark for youreInPrefadeEnd of a screen after the stage pins
     if 'youreInPrefadeEnd' not in out:
         out, n = re.subn(r'b = Math\.max\(a \+ 1, st\.offsetTop\)',
-                         "b = Math.max(a + 1, st.offsetTop + sc.clientHeight * this.num('youreInPrefadeEnd', 0.6))", out)
+                         "b = Math.max(a + 1, st.offsetTop + sc.clientHeight * this.num('youreInPrefadeEnd', 0.2))", out)
         assert n == 1, 'prefade end'
+    out = out.replace("this.num('youreInPrefadeEnd', 0.6))", "this.num('youreInPrefadeEnd', 0.2))")
+    out = re.sub(r'"dissolveStart": [\d.]+,', '"dissolveStart": 0.7,', out, count=1)
+    out = re.sub(r'"dissolveLength": [\d.]+,', '"dissolveLength": 0.26,', out, count=1)
     # the stage length, also on a page that was patched before
     out = re.sub(r'(data-ch-stage=\{"1"\} aria-label=\{"You\'re in, then the footer"\} style=\{\{height: ")\d+px"', r'\g<1>' + STAGE_H + '"', out)
     # the layer appears at once: its own background starts clear and darkens with the scroll
