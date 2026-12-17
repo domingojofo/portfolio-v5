@@ -1,10 +1,11 @@
 import re, subprocess, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import dc2tsx
+import dc2tsx, calloused
 SRC = os.environ.get('CANVAS_DIR', 'canvas/project') + '/'  # the canvas artboards (*.dc.html)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/v5/')
 os.makedirs(OUT, exist_ok=True)
-HIDE_OAMO = True  # Oamo is hidden on the site for now (Jofo, Dec 13)
+HIDE_OAMO = True
+SOON = True  # every case study is coming soon for now (Jofo, Dec 13)  # Oamo is hidden on the site for now (Jofo, Dec 13)
 PAGES = [('Home-Prototype.dc.html', 'Home'), ('About-Template.dc.html', 'About'), ('Nav-Prototype.dc.html', 'Anchorage'),
          ('Chipp-Template.dc.html', 'Chipp'), ('Oamo-Template.dc.html', 'Oamo'), ('ElevenLabs-Template.dc.html', 'ElevenLabs')]
 for f, name in PAGES:
@@ -33,7 +34,15 @@ for f, name in PAGES:
     out = re.sub(r'<div style=\{\{overflow: "hidden"(?:(?!<div).)*?\{"Oamo"\}</(?:a|span)></div>\{" "\}', '', out)
     out = out.replace("      { label: 'Oamo', href: '/' },\n", '')
     out = re.sub(r"\n\s*\['Oamo', '[0-9a-f]+', \d+, \d+\],", '', out)  # and from the logo wall
+    if SOON:
+        # Case studies are all "coming soon" for now (Jofo, Dec 13): nothing links to them. Nav and footer names stay
+        # as plain text, work rows show the coming-soon chip, and /design/* redirects home (next.config.ts).
+        out = re.sub(r'<a ([^>]*?)href=\{"/design/[^"]+"\}([^>]*)>(\{"[^"]*"\})</a>', r'<span \1\2>\3</span>', out)
+        out = re.sub(r"link: '/design/[^']*', status: '[^']*'", "link: '', status: 'soon'", out)
+        out = re.sub(r"href: '/design/[^']*'", 'href: undefined', out)
     if HIDE_OAMO and name == 'Oamo':
         continue
+    if name == 'Home':
+        out = calloused.patch(out)
     open(OUT + name + 'Page.tsx', 'w').write(out)
     print(name, len(out))

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Public_Sans } from "next/font/google";
 import localFont from "next/font/local";
+import NavLeave from "@/v5/NavLeave";
 
 // Site type is Public Sans, with Gelica for serif accents and nothing else (Jofo, Dec 2026).
 // Gelica: Fontspring demo files. Swap for the licensed web font before launch.
@@ -42,7 +43,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${gelica.variable} ${publicSans.variable}`} suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* the left nav staggers out before a page change */}
+        <NavLeave />
+      </body>
     </html>
   );
 }

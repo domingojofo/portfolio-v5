@@ -39,3 +39,4 @@ fae7cf0f8a600da10f82d6d0b09308f5 /v5/logos/saferoot.png
 7461f0d1d2169716d48e1fb1895e1848 /v5/logos/dredd.png
 d0f890c319000ec1e836478e71e839e4 /v5/logos/halodao.png
 c43e5e2de745c0e04e9f1eb6bcd83d47 /v5/logos/arternal.png
+963e83177bcd51094934a99ac194f5d4 /v5/media/chipp-playbook-overview.jpg
