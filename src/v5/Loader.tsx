@@ -5,7 +5,7 @@
 //      and the percentage counts up in the bottom left
 //   3. at 100% the card closes, the words goo out and the percentage goes, all at once (no stagger)
 //   4. the pixel panels part to the sides, and the hero's own load-in plays (HomePage waits for "v5-loader-reveal")
-// On a phone (<= 760px) it is the "Zipper" (Jofo, Dec 18, the canvas's latest loader): black from the start with the
+// Now on every screen (was phones only), the "Zipper" (Jofo, Dec 18, the canvas's latest loader): black from the start with the
 // reel already cycling in the card; a 1px line climbs the middle with the load, the % riding just above it; 16vh under
 // its tip the crack curves open, its sides the footer's live pixel edge; at 100% the tip runs off the top and the
 // panels part.
@@ -76,7 +76,10 @@ export default function Loader() {
     tg.putImageData(im, 0, 0);
 
     const small = W < 700;
-    const zip = window.matchMedia(MOBILE).matches;
+    // (Jofo, Dec 18) the zipper on every screen, as on the canvas's official Home board (ldStyle "Zipper");
+    // the slot loader below stays for reference but no longer plays
+    const phone = window.matchMedia(MOBILE).matches;
+    const zip: boolean = true;
     const slot = Math.min(320, W * 0.62), cell = small ? 8 : 11, wob = 1, scat = 0.5;
     const tOpen = T.black, tCard = zip ? T.black * 0.4 : tOpen + T.open * 0.7, tOut = tCard + T.load + T.hold, tReveal = tOut + T.out, tEnd = tReveal + T.reveal;
     const rows = Math.ceil(H / cell), phase = Array.from({ length: rows * 2 }, () => Math.random() * 1000);
@@ -85,8 +88,8 @@ export default function Loader() {
     // the reel
     // (Jofo, Dec 18) the card takes each piece's own shape, like the calloused hands card: it fits the piece whole
     // inside a box and changes size with every flick
-    const boxW = zip ? Math.min(260, W * 0.62) : Math.max(200, Math.min(300, W * 0.2));
-    const boxH = zip ? Math.min(220, H * 0.28) : Math.max(182, Math.min(260, W * 0.18));
+    const boxW = phone ? Math.min(260, W * 0.62) : Math.max(200, Math.min(300, W * 0.2));
+    const boxH = phone ? Math.min(220, H * 0.28) : Math.max(182, Math.min(260, W * 0.18));
     const fitCard = (i: number) => {
       const im = imgs.current[i], c = card.current;
       if (!im || !c || !im.naturalWidth) return;
