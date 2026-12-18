@@ -1,6 +1,6 @@
-import HomePage from "@/v5/HomePage";
+import HomeSwitch from "@/v5/HomeSwitch";
 
-// Home, ported from the "Home-Prototype" artboard on the jofo.design canvas
+// Home, ported from the "Home-Prototype" (web) and "Home-Mobile-1-v2" (phone) artboards on the jofo.design canvas
 export default function Page() {
-  return <HomePage />;
+  return <HomeSwitch />;
 }

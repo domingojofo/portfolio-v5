@@ -5,6 +5,10 @@
 //      and the percentage counts up in the bottom left
 //   3. at 100% the card closes, the words goo out and the percentage goes, all at once (no stagger)
 //   4. the pixel panels part to the sides, and the hero's own load-in plays (HomePage waits for "v5-loader-reveal")
+// On a phone (<= 760px) it is the "Zipper" (Jofo, Dec 18, the canvas's latest loader): black from the start with the
+// reel already cycling in the card; a 1px line climbs the middle with the load, the % riding just above it; 16vh under
+// its tip the crack curves open, its sides the footer's live pixel edge; at 100% the tip runs off the top and the
+// panels part.
 // Plays once per browser session; skipped for reduced motion.
 import React, { useEffect, useRef, useState } from "react";
 import { WORK_REEL } from "./CallousedHands";
@@ -18,6 +22,7 @@ const CYCLE = 180; // ms per piece in the card
 const GOO = 12; // px of blur the words morph through
 const PAPER = "#D9D9D2";
 const KEY = "v5-loader-seen";
+export const MOBILE = "(max-width: 760px)"; // the phone home (MobileHome) and the zipper loader
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const expo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
@@ -71,8 +76,9 @@ export default function Loader() {
     tg.putImageData(im, 0, 0);
 
     const small = W < 700;
+    const zip = window.matchMedia(MOBILE).matches;
     const slot = Math.min(320, W * 0.62), cell = small ? 8 : 11, wob = 1, scat = 0.5;
-    const tOpen = T.black, tCard = tOpen + T.open * 0.7, tOut = tCard + T.load + T.hold, tReveal = tOut + T.out, tEnd = tReveal + T.reveal;
+    const tOpen = T.black, tCard = zip ? T.black * 0.4 : tOpen + T.open * 0.7, tOut = tCard + T.load + T.hold, tReveal = tOut + T.out, tEnd = tReveal + T.reveal;
     const rows = Math.ceil(H / cell), phase = Array.from({ length: rows * 2 }, () => Math.random() * 1000);
     const wordEls = Array.from(words.current!.children) as HTMLElement[];
 
@@ -85,6 +91,49 @@ export default function Loader() {
       if (a) a.style.opacity = "0";
       if (b) b.style.opacity = "1";
     }, CYCLE);
+
+    // zipper (canvas defaults: ldZipWidth 1, ldZipLead 16vh, ldZipCurve 480, ldPx* .5/.6/.4/.5/.4/1, pxSpeed .6)
+    const Z = { zw: 0.5, lead: 0.16 * H, curve: Math.min(480, H * 0.57), pA: 0.5, pW: 0.6, pF: 1, pSp: 0.6 };
+    const pJ = 0.4 * Z.pA, pH = 0.5 * Z.pA, pS = 0.4 * Z.pA;
+    const tLoadEnd = tCard + T.load;
+    let zipTip = 1e5;
+    const texRow = (x0: number, x1: number, y: number) => { for (let x = x0; x < x1; x += 720) { const ww = Math.min(720, x1 - x); if (ww > 0) g.drawImage(tex, 0, y % 440, ww, cell, x, y, ww, cell); } };
+    const drawZip = (t: number, clock: number, rv: number) => {
+      const cx = W / 2;
+      const lp0 = clamp((t - tCard) / T.load), le = lp0 < 1 ? (1 - Math.cos(lp0 * Math.PI)) / 2 : 1;
+      const open = Math.max(Z.zw, slot / 2);
+      const maxHalf = rv > 0 ? open + (W / 2 + 60 - open) * inOut(rv) : open;
+      let tip = t < tCard + T.black * 0.6 ? H + 40 : H * (1 - le);
+      const op = clamp((t - tLoadEnd) / (T.hold + T.out));
+      if (op > 0) tip = -inOut(op) * (Z.lead + Z.curve + 40);
+      zipTip = tip;
+      if (rv > 0) tip = -1e5;
+      if (rv <= 0) { g.fillStyle = PAPER; g.fillRect(0, 0, W, H); } // paper in the crack until the page loads in
+      for (let r = 0; r < rows; r++) {
+        const y = r * cell, below = y + cell / 2 - tip;
+        if (below <= 0) { texRow(0, W, y); continue; }
+        const u = rv > 0 ? 1 : clamp((below - Z.lead) / Z.curve), sm = 1 - (1 - u) * (1 - u);
+        const hg = rv > 0 ? maxHalf : Z.zw + (open - Z.zw) * sm;
+        if (below <= Z.lead && rv <= 0) { texRow(0, Math.round(cx - Math.max(0.5, hg)), y); texRow(Math.round(cx + Math.max(0.5, hg)), W, y); continue; }
+        for (let side = 0; side < 2; side++) {
+          const e = hg / cell + Z.pW * (1.6 * Math.sin(r * 0.13 + clock * Z.pSp + side * 2.1) + 1.1 * Math.sin(r * 0.37 - clock * Z.pSp * 1.5 + 1.7 + side)) * 0.6
+            + pJ * (hash(r, side, 11) - 0.5) * 1.6;
+          const solid = Math.max(0, Math.floor(e + 2));
+          if (side) texRow(Math.round(cx + solid * cell), W, y); else texRow(0, Math.round(cx - solid * cell), y);
+          for (let k = Math.max(0, Math.floor(e - 3)); k < solid; k++) {
+            const d = k - e, fl = Math.floor(clock * Z.pF + hash(r, k, 9 + side) * 6), h1 = hash(r * 3 + side, k, fl);
+            const x = side ? cx + k * cell : cx - (k + 1) * cell;
+            if (d >= 0) { if (h1 > 0.3 * pH) g.drawImage(tex, 0, 0, cell, cell, Math.round(x), y, cell, cell); }
+            else if (h1 < (d > -1 ? 0.45 : 0.3 * Math.exp((d + 1) / 1.2)) * pS * 2) { g.fillStyle = "#0E1114"; g.fillRect(Math.round(x), y, cell, cell); }
+          }
+        }
+      }
+    };
+    if (zip) {
+      // the % is small, centred, riding above the line; light on the black, dark where the crack passes behind it
+      Object.assign(pct.current!.style, { fontSize: "14px", fontWeight: "400", fontStyle: "normal", letterSpacing: "0.02em", left: "50%", top: "0px", bottom: "auto", translate: "-50% -100%", filter: "none" });
+      wordEls.forEach((w) => (w.style.display = "none"));
+    }
 
     let raf = 0, revealed = false;
     const t0 = performance.now();
@@ -101,8 +150,9 @@ export default function Loader() {
       }
       g.clearRect(0, 0, W, H);
       const cx = W / 2;
-      if (rv <= 0 && half > 0) { g.fillStyle = PAPER; g.fillRect(cx - half - 40, 0, 2 * half + 80, H); }
-      for (let r = 0; r < rows; r++) {
+      if (zip) drawZip(t, clock, rv);
+      if (!zip && rv <= 0 && half > 0) { g.fillStyle = PAPER; g.fillRect(cx - half - 40, 0, 2 * half + 80, H); }
+      if (!zip) for (let r = 0; r < rows; r++) {
         for (let side = 0; side < 2; side++) {
           const ph = phase[r * 2 + side];
           const e = half / cell + wob * (1.2 * Math.sin(r * 0.11 + clock * 0.7 + side * 2) + 0.8 * Math.sin(r * 0.37 - clock * 1.1 + side)) + (hash(r, Math.floor(clock * 1.2 + ph), side) - 0.5) * 1.6 * wob;
@@ -127,6 +177,10 @@ export default function Loader() {
       const lp = clamp((t - tCard) / T.load), eased = lp < 1 ? (1 - Math.cos(lp * Math.PI)) / 2 : 1;
       pct.current!.textContent = `${Math.round(eased * 100)}%`;
       pct.current!.style.opacity = String(clamp(wIn * 1.4) * (1 - cOut));
+      if (zip) {
+        pct.current!.style.top = Math.max(28, Math.min(H - 8, zipTip - 14)) + "px";
+        if (!(zipTip < H && zipTip > -10)) pct.current!.style.opacity = "0";
+      }
       if (t < tEnd) raf = requestAnimationFrame(frame);
       else setGone(true);
     };
