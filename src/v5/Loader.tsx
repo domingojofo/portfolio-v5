@@ -83,6 +83,18 @@ export default function Loader() {
     const wordEls = Array.from(words.current!.children) as HTMLElement[];
 
     // the reel
+    // (Jofo, Dec 18) the card takes each piece's own shape, like the calloused hands card: it fits the piece whole
+    // inside a box and changes size with every flick
+    const boxW = zip ? Math.min(260, W * 0.62) : Math.max(200, Math.min(300, W * 0.2));
+    const boxH = zip ? Math.min(220, H * 0.28) : Math.max(182, Math.min(260, W * 0.18));
+    const fitCard = (i: number) => {
+      const im = imgs.current[i], c = card.current;
+      if (!im || !c || !im.naturalWidth) return;
+      const a = im.naturalWidth / im.naturalHeight;
+      const w = a >= boxW / boxH ? boxW : boxH * a, h = a >= boxW / boxH ? boxW / a : boxH;
+      c.style.width = w.toFixed(0) + "px"; c.style.height = h.toFixed(0) + "px";
+    };
+    imgs.current.forEach((im, i) => { if (!im) return; im.style.objectFit = "contain"; if (i === 0) { if (im.complete) fitCard(0); else im.addEventListener("load", () => { if (shown === 0) fitCard(0); }, { once: true }); } });
     let shown = 0;
     const reel = window.setInterval(() => {
       const a = imgs.current[shown];
@@ -90,6 +102,7 @@ export default function Loader() {
       const b = imgs.current[shown];
       if (a) a.style.opacity = "0";
       if (b) b.style.opacity = "1";
+      fitCard(shown);
     }, CYCLE);
 
     // zipper (canvas defaults: ldZipWidth 1, ldZipLead 16vh, ldZipCurve 480, ldPx* .5/.6/.4/.5/.4/1, pxSpeed .6)
@@ -207,7 +220,7 @@ export default function Loader() {
         <div ref={card} style={{ position: "absolute", left: 0, top: 0, translate: "-50% -50%", width: cardW, height: cardH, overflow: "hidden", background: "#0E1114", clipPath: "inset(50%)" }}>
           {WORK_REEL.map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={src} ref={(n) => { imgs.current[i] = n; }} src={src} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: i === 0 ? 1 : 0 }} />
+            <img key={src} ref={(n) => { imgs.current[i] = n; }} src={src} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", opacity: i === 0 ? 1 : 0 }} />
           ))}
         </div>
         <div ref={words} style={{ position: "absolute", left: 0, top: 0, filter: "url(#ld-goo)" }}>

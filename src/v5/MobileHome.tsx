@@ -103,7 +103,7 @@ export default class MobileHome extends React.Component {
     if (R.root) R.root.style.setProperty("--mh", this.H + "px");
     if (R.stage) R.stage.style.height = Math.round(3400 * this.H / 844) + "px";
     for (const im of [R.flareImg, R.flareTopImg]) if (im) { im.setAttribute("width", String(this.W)); im.setAttribute("height", String(this.H)); }
-    if (R.pxCv) this.pxG = null;
+    if (R.pxCv) { this.pxG = null; this.pxDrawn = false; }
   }
   // the three lines share one size: as big as fits the column (about 36px on a 390 phone)
   fit() {
@@ -365,15 +365,23 @@ export default class MobileHome extends React.Component {
     if (this.pxRaf) return;
     const loop = (now) => {
       const cv = this.r.pxCv, W = this.W, H = this.H;
-      if (this.pxT === undefined || this.pxT <= 0 || !cv) { this.pxRaf = 0; if (cv && this.pxG) this.pxG.clearRect(0, 0, W, H); return; }
+      if (this.pxT === undefined || this.pxT <= 0 || !cv) { this.pxRaf = 0; this.pxDrawn = false; if (cv && this.pxG) this.pxG.clearRect(0, 0, W, H); return; }
       this.pxRaf = requestAnimationFrame(loop);
       if (now - (this.pxLast || 0) < 30) return;
-      this.pxLast = now;
-      if (!this.pxG) { const d = Math.min(2, window.devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; this.pxG = cv.getContext("2d"); this.pxG.setTransform(d, 0, 0, d, 0, 0); this.pxSt = {}; }
-      const k = mClamp((this.pxT - 0.04) / 0.8), e = k * k * (3 - 2 * k);
-      this.pxEdgeDraw(this.pxG, W, H, H + 60 + (80 - H - 60) * e, now / 1000, { cell: 8, speed: 0.6, wave: 0.7, jag: 0.55, flicker: 1.4, holes: 0.5, scatter: 0.4, depth: 0.5, paper: "#D9D9D2" }, this.pxSt);
+      this.pxDraw(now);
     };
     this.pxRaf = requestAnimationFrame(loop);
+  }
+  pxDraw(now) {
+    {
+      const cv = this.r.pxCv, W = this.W, H = this.H;
+      if (!cv) return;
+      this.pxLast = now;
+      if (!this.pxG) { const d = Math.min(2, window.devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; this.pxG = cv.getContext("2d"); this.pxG.setTransform(d, 0, 0, d, 0, 0); this.pxSt = {}; }
+      const k = this.pxT, e = 0.7 * k + 0.3 * k * k * (3 - 2 * k); // about the speed of the scroll (Jofo, Dec 18)
+      this.pxEdgeDraw(this.pxG, W, H, H + 60 + (80 - H - 60) * e, now / 1000, { cell: 8, speed: 0.6, wave: 0.7, jag: 0.55, flicker: 1.4, holes: 0.5, scatter: 0.4, depth: 0.5, paper: "#D9D9D2" }, this.pxSt);
+      this.pxDrawn = true;
+    }
   }
   frame() {
     this.raf = 0;
@@ -426,10 +434,13 @@ export default class MobileHome extends React.Component {
     R.para.style.opacity = pa.toFixed(3);
     R.para.style.transform = "translateY(" + ((1 - pa) * 120).toFixed(1) + "px)";
     R.sceneBg.style.opacity = q >= 0.6 ? "1" : "0";
-    R.foot.style.visibility = q >= 0.66 ? "" : "hidden";
-    const pt = mSeg(q, 0.7, 0.96); this.pxT = pt;
-    const fo = mClamp((pt - 0.05) / 0.35);
+    R.foot.style.visibility = q >= 0.7 ? "" : "hidden"; // only once the pixel field is up, never through the fading scene
+    // (Jofo, Dec 18: the footer "flashed" in) the scene fades out first, then the edge climbs with the scroll
+    const pt = mSeg(q, 0.7, 1); this.pxT = pt;
+    const fo = mSeg(q, 0.64, 0.7);
     R.scene.style.opacity = String(1 - fo); R.scene.style.transform = fo > 0 ? "translateY(" + (-70 * fo).toFixed(1) + "px)" : ""; R.scene.style.visibility = fo >= 1 ? "hidden" : "";
+    // the field draws its first frame before the dark goes, so the footer never flashes through (Jofo, Dec 18)
+    if (pt > 0 && !this.pxDrawn) this.pxDraw(performance.now());
     R.sceneBg.style.visibility = pt > 0 ? "hidden" : "";
     if (pt > 0) this.pxRun();
     // header turns light on the dark, back to ink once the footer is in; flare + blur off while the scene holds the screen
