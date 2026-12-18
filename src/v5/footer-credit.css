@@ -1,0 +1,76 @@
+/* Footer credit line (Jofo, Dec 18). Same as project file footer-credit/footer-credit.html. */
+
+  .fc-credit {
+    --fc-text: #1D344A;      /* words and text-coloured pixels */
+    --fc-line: #1D344A;      /* outlines */
+    --fc-bg: #D9D9D2;        /* the page behind (the buddy's eyes) */
+    --fc-coffee: #6B3E26;
+    --fc-crema: #C9935F;
+    margin: 0; font-size: 20px; line-height: 1.4; text-align: center; color: var(--fc-text);
+  }
+  @media (prefers-color-scheme: dark) {
+    .fc-credit { --fc-text: #E6E4DC; --fc-line: #E6E4DC; --fc-bg: #121417; }
+  }
+  .fc-ico {
+    display: inline-block; width: 1.2em; height: 1.2em; margin-left: 0.22em;
+    vertical-align: middle; position: relative; top: -0.08em;
+    perspective: 120px; border-radius: 2px; outline-offset: 3px; cursor: default;
+  }
+  .fc-ico:focus-visible { outline: 2px solid currentColor; }
+  .fc-ico svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .fc-ico rect { transform-box: fill-box; }
+
+  /* 1. Claude buddy: blinks; hops for joy on hover/focus */
+  .fc-buddy .fc-eye { fill: var(--fc-bg); transform-origin: center; animation: fc-blink 4s infinite; }
+  .fc-buddy .fc-hop { transform-box: fill-box; transform-origin: 50% 100%; }
+  .fc-buddy:hover .fc-hop, .fc-buddy:focus .fc-hop { animation: fc-hop 0.6s cubic-bezier(.3,0,.4,1) infinite; }
+  @keyframes fc-blink { 0%, 90%, 100% { transform: scaleY(1); } 93% { transform: scaleY(0.1); } 96% { transform: scaleY(1); } }
+  @keyframes fc-hop {
+    0%, 100% { transform: translateY(0) scale(1.12, 0.88); }
+    15%      { transform: translateY(-2px) scale(0.92, 1.1); }
+    45%      { transform: translateY(-7px) scale(0.96, 1.05); }
+    75%      { transform: translateY(-1px) scale(0.95, 1.06); }
+  }
+
+  /* 2. Coffee: steam rises; fills row by row on hover/focus, drains on leave */
+  .fc-cup .fc-line rect { fill: var(--fc-line); }
+  .fc-cup .fc-steam rect { fill: var(--fc-line); opacity: 0; animation: fc-steam 2.1s ease-in-out infinite; }
+  .fc-cup .fc-steam .w2 { animation-delay: 0.7s; }
+  .fc-cup .fc-steam .w3 { animation-delay: 1.4s; }
+  @keyframes fc-steam {
+    0%   { opacity: 0;   transform: translateY(1px); }
+    35%  { opacity: 0.7; }
+    100% { opacity: 0;   transform: translateY(-1px); }
+  }
+  .fc-cup .fc-fill rect { fill: var(--fc-coffee); }
+  .fc-cup .fc-fill .crema { fill: var(--fc-crema); }
+  /* a full cup; on hover/focus it empties and refills from the bottom, ~160ms a row, for as long as you stay */
+  .fc-cup:hover .r1, .fc-cup:focus .r1 { animation: fc-r1 1.6s steps(1, end) infinite; }
+  .fc-cup:hover .r2, .fc-cup:focus .r2 { animation: fc-r2 1.6s steps(1, end) infinite; }
+  .fc-cup:hover .r3, .fc-cup:focus .r3 { animation: fc-r3 1.6s steps(1, end) infinite; }
+  .fc-cup:hover .r4, .fc-cup:focus .r4 { animation: fc-r4 1.6s steps(1, end) infinite; }
+  @keyframes fc-r1 { 0% { opacity: 1; } 5% { opacity: 0; } 20%, 100% { opacity: 1; } }
+  @keyframes fc-r2 { 0% { opacity: 1; } 5% { opacity: 0; } 30%, 100% { opacity: 1; } }
+  @keyframes fc-r3 { 0% { opacity: 1; } 5% { opacity: 0; } 40%, 100% { opacity: 1; } }
+  @keyframes fc-r4 { 0% { opacity: 1; } 5% { opacity: 0; } 50%, 100% { opacity: 1; } }
+
+  /* 3. Heart: highlights pulse, sparkles twinkle; twirls on hover/focus */
+  .fc-heart .fc-shine { animation: fc-pulse 1.4s ease-in-out infinite alternate; }
+  @keyframes fc-pulse { from { opacity: 0.35; } to { opacity: 1; } }
+  .fc-heart .fc-spark rect { opacity: 0; transform-origin: center; animation: fc-twinkle 1.8s ease-in-out infinite; }
+  .fc-heart .fc-spark .s2 { animation-delay: 0.6s; }
+  .fc-heart .fc-spark .s3 { animation-delay: 1.2s; }
+  @keyframes fc-twinkle { 0%, 100% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1); } 70% { opacity: 0.2; } }
+  .fc-heart:hover svg, .fc-heart:focus svg { animation: fc-twirl 0.8s linear infinite; }
+  @keyframes fc-twirl { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fc-credit *, .fc-credit *::before, .fc-credit *::after { animation: none !important; transition: none !important; }
+    .fc-cup .fc-steam rect { opacity: 0.6; }
+    .fc-heart .fc-spark rect { opacity: 1; }
+  }
+
+  /* on the site: under HUMAN SLOP, the footer line's size, in black (the footer is always paper) */
+  .v5-foot .fc-credit { --fc-text: #0E1114; --fc-line: #0E1114; --fc-bg: #D9D9D2; font-size: clamp(20px, 1.67vw, 24px); line-height: 1.16; letter-spacing: -0.03em; }
+  .v5-foot-credit { margin-top: clamp(8px, 1.1vw, 16px); }
+  @media (max-width: 640px) { .v5-foot .fc-credit { font-size: 16px; } }

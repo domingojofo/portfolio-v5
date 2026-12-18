@@ -155,6 +155,10 @@ export default function CallousedHands() {
     const paper = scroller.parentElement?.parentElement as HTMLElement | null;
     const paperWas = (paper && paper.style.backgroundColor) || "#D9D9D2"; // restored as it was (clearing it would blank the hero)
     let lastQ = -2, lastD = -1;
+    // (Jofo, Dec 18) the dark eases toward where the scroll says it should be instead of jumping with it, and once
+    // you head back up out of the scene it lifts all the way back to paper, so nothing is left dark behind the work
+    let dShown = 0, dAt = 0, prevTarget = -1, leaving = false;
+    const D_MS = 220; // time constant of that easing
     // While the scene holds the screen, the page's edge flare (an SVG displacement filter over the whole scroll layer)
     // and the blur strips are switched off: on the flat dark they barely show, and they cost most of each frame.
     const flareLayer = scroller.parentElement as HTMLElement | null;
@@ -221,18 +225,28 @@ export default function CallousedHands() {
       reeling = q > T.card[0] && target > 0 && target < 1;
       setCalm(target > T.dark[1]); // stays calm through the footer so HUMAN SLOP sits still
       pixel(target);
-      if (q === lastQ) return; // nothing moved: write nothing
-      lastQ = q;
-      if (!em) measure();
 
-      // 1. clear to dark over the last of the ElevenLabs row
-      const d = easeInOut(seg(q, T.dark));
+      // 1. clear to dark over the last of the ElevenLabs row (eased in time, see dShown)
+      if (prevTarget >= 0 && target < prevTarget && target < T.dark[1] + 0.03) leaving = true;
+      else if (target > prevTarget || target >= T.dark[1] + 0.03) leaving = false;
+      prevTarget = target;
+      const dWant = leaving ? 0 : easeInOut(seg(q, T.dark));
+      const now = performance.now(), dt = dAt ? Math.min(100, now - dAt) : 16;
+      dAt = now;
+      dShown = still ? dWant : dShown + (dWant - dShown) * (1 - Math.exp(-dt / D_MS));
+      if (Math.abs(dWant - dShown) < 0.003) dShown = dWant;
+      const d = dShown;
+      if (d !== dWant) raf = requestAnimationFrame(render);
+      else dAt = 0;
       if (d !== lastD) {
         lastD = d;
         bg.current!.style.backgroundColor = `rgba(${DARK},${d.toFixed(3)})`;
         grain.current!.style.opacity = d.toFixed(3);
         if (paper) paper.style.backgroundColor = d > 0 ? `rgb(${[217, 217, 210].map((v, i) => Math.round(lerp(v, [14, 17, 20][i], d))).join(",")})` : paperWas;
       }
+      if (q === lastQ) return; // nothing else moved: write nothing
+      lastQ = q;
+      if (!em) measure();
 
       // 2. (Jofo, Dec 17) a small "You're in" drops in 5vh from the top; CALLOUSED comes in from the left and HANDS
       // from the right, letter by letter, and meet across the middle of the card, which opens from its centre
@@ -270,7 +284,7 @@ export default function CallousedHands() {
       p.style.opacity = clamp(pa * 1.6).toFixed(3);
       p.style.transform = `translateY(${((1 - pa) * 60).toFixed(1)}px)`;
       // keep going while the scene is still easing toward the scroll
-      if (q !== target) raf = requestAnimationFrame(render);
+      if (q !== target && !raf) raf = requestAnimationFrame(render);
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(render);
