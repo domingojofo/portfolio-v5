@@ -1,0 +1,11 @@
+/* Home footer (Jofo's Figma, Dec 18): a line, four links and HUMAN SLOP under the pixel band. Sizes follow the
+   1440 frame (24px line, 18px links, 217px HUMAN SLOP, 48px sides, 55px bottom) and scale down to phones. */
+.v5-foot { --fp: clamp(20px, 3.33vw, 48px); }
+.v5-foot-in { position: absolute; left: var(--fp); right: var(--fp); bottom: clamp(28px, 3.8vw, 55px); display: flex; flex-direction: column; gap: clamp(12px, 1.1vw, 16px); }
+.v5-foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px 24px; }
+.v5-foot-line { margin: 0; font-size: clamp(20px, 1.67vw, 24px); line-height: 1.16; letter-spacing: -0.03em; color: #F6641C; }
+.v5-foot-nav { display: flex; gap: clamp(18px, 1.95vw, 28px); font-size: clamp(16px, 1.25vw, 18px); }
+.v5-foot-nav a:hover { opacity: 0.7; }
+/* 1344 of 1440 is the pair's width at 217px, so the size follows the width between the sides */
+.v5-foot-big { display: flex; justify-content: space-between; align-items: flex-end; font-size: calc((100vw - 2 * var(--fp)) * 0.1615); line-height: 0.85; letter-spacing: -0.03em; white-space: nowrap; }
+@media (max-width: 640px) { .v5-foot-big { margin-top: 8px; } }
