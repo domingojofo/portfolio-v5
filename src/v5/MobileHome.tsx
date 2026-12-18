@@ -26,21 +26,22 @@ const LOGOS = [
 
 const PROJECTS = [
   { id: "anchorage", company: "Anchorage Digital", highlight: "Led USD banking, launching payments and interest that earned $1M in 3 months.", date: "Summer 2026", link: "",
-    media: [{ video: "/v5/media/anchorage-tour.mp4", poster: "/v5/media/anchorage-tour-poster.jpg", alt: "Anchorage cash management app tour" },
-      { img: "/v5/media/anchorage-tile-4.jpg", alt: "Trusted Destinations phone flow" },
-      { img: "/v5/media/anchorage-wallet.jpg", alt: "Virtual accounts charts" },
-      { img: "/v5/media/anchorage-cash.jpg", alt: "Anchorage cash management app" }] },
+    media: [{ video: "/v5/media/anchorage-tour.mp4", poster: "/v5/media/anchorage-tour-poster.jpg", alt: "Anchorage cash management app tour", ar: 16 / 9 },
+      { img: "/v5/media/anchorage-tile-4.jpg", alt: "Trusted Destinations phone flow", ar: 1200 / 547 },
+      { img: "/v5/media/anchorage-wallet.jpg", alt: "Virtual accounts charts", ar: 1200 / 433 }] },
   { id: "chipp", company: "Chipp.ai", highlight: "Employee #4, grew from brand consultant to Head of Design.", date: "2025", link: "/design/chipp",
-    media: [{ video: "/v5/media/chipp-brand-reel.mp4", poster: "/demos/chipp/brand-reel-poster.jpg", alt: "Chipp brand reel" },
-      { img: "/v5/media/chipp-tile-3.jpg", alt: "Chipp brand system" },
-      { img: "/v5/media/chipp-playbook.jpg", alt: "Chipp brand playbook and RGD award" },
-      { img: "/v5/media/chipp-playbook-overview.jpg", alt: "Chipp brand playbook pages" }] },
+    media: [{ video: "/v5/media/chipp-brand-reel.mp4", poster: "/demos/chipp/brand-reel-poster.jpg", alt: "Chipp brand reel", ar: 1 },
+      { img: "/v5/media/chipp-tile-3.jpg", alt: "Chipp brand system", ar: 1200 / 652 },
+      { img: "/v5/media/chipp-playbook.jpg", alt: "Chipp brand playbook and RGD award", ar: 1200 / 689 },
+      { img: "/v5/media/chipp-playbook-overview.jpg", alt: "Chipp brand playbook pages", ar: 16 / 9 }] },
   { id: "elevenlabs", company: "ElevenLabs", highlight: "Highlight TK", date: "Winter 2025", link: "",
-    media: [{ video: "/v5/media/elevenlabs-hero.mp4", poster: "/v5/media/elevenlabs-hero-poster.jpg", alt: "ElevenLabs voice studio demo" },
-      { img: "/v5/media/elevenlabs-tile-2.jpg", alt: "ElevenLabs product" },
-      { img: "/v5/media/elevenlabs-tile-3.jpg", alt: "ElevenLabs detail" }] },
+    media: [{ video: "/v5/media/elevenlabs-hero.mp4", poster: "/v5/media/elevenlabs-hero-poster.jpg", alt: "ElevenLabs voice studio demo", ar: 16 / 9, zoom: 1.09 },
+      { img: "/v5/media/elevenlabs-tile-2.jpg", alt: "ElevenLabs product", ar: 1200 / 675 },
+      { img: "/v5/media/elevenlabs-tile-3.jpg", alt: "ElevenLabs detail", ar: 1200 / 780 }] },
 ];
 
+// (Jofo, Dec 18) every picture whole, in one row, at its own shape (no cropping): one height, widths from the shape
+const TILE_H = 220;
 const CSS = ".m-scroll{scrollbar-width:none}.m-scroll::-webkit-scrollbar{display:none}.m-strip{scrollbar-width:none}.m-strip::-webkit-scrollbar{display:none}.m-strip:focus-visible{outline:2px solid #F8651B;outline-offset:2px}";
 const GRAIN = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.45  0 0 0 0 0.42  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 const NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
@@ -522,12 +523,12 @@ export default class MobileHome extends React.Component {
                       <article key={p.id} data-id={p.id} aria-label={p.company} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                         <div className="m-strip" data-strip="1" tabIndex={0} aria-label={p.company + " media, swipe sideways"} style={{ display: "flex", gap: 8, overflowX: "auto", scrollSnapType: "x mandatory", padding: "0 20px", scrollPadding: "0 20px" }}>
                           {p.media.map((m, j) => (
-                            <Tile key={j} href={p.link || undefined} tabIndex={p.link ? -1 : undefined} data-tile="1" data-src={m.poster || m.img} style={{ flex: "none", position: "relative", display: "block", width: j === 0 ? 300 : 200, height: 240, scrollSnapAlign: "start", background: "#BDBDB4", overflow: "hidden" }}>
+                            <Tile key={j} href={p.link || undefined} tabIndex={p.link ? -1 : undefined} data-tile="1" data-src={m.poster || m.img} style={{ flex: "none", position: "relative", display: "block", width: Math.round(TILE_H * m.ar), height: TILE_H, scrollSnapAlign: "start", background: "#BDBDB4", overflow: "hidden" }}>
                               {m.video
-                                ? <video data-media="1" src={m.video} poster={m.poster} aria-label={m.alt} muted loop autoPlay playsInline preload="metadata" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", opacity: 0 }} />
+                                ? <video data-media="1" src={m.video} poster={m.poster} aria-label={m.alt} muted loop autoPlay playsInline preload="metadata" style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", opacity: 0, transform: m.zoom ? `scale(${m.zoom})` : undefined, transformOrigin: "50% 100%" }} />
                                 // eslint-disable-next-line @next/next/no-img-element
                                 : <img data-media="1" src={m.img} alt={m.alt} draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", opacity: 0 }} />}
-                              <canvas data-rv="1" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
+                              <canvas data-rv="1" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", transform: m.zoom ? `scale(${m.zoom})` : undefined, transformOrigin: "50% 100%" }} />
                             </Tile>
                           ))}
                         </div>
