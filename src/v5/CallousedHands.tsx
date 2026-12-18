@@ -36,7 +36,10 @@ const T = {
 };
 const SHINE_PASSES = 2;
 const FOOTER_AT = 0.68; // the footer behind the scene is only shown once the pixel edge is about to start
-const PX = [0.7, 0.96]; // the pixel edge: the dark recedes upward over this stretch of the stage and rests as a band
+const PX = [0.7, 1]; // the pixel edge: the dark recedes upward over this stretch of the stage and rests as a band
+// (Jofo, Dec 18: the footer "flashed" in) the words go first, before the edge moves, and the edge then climbs at about
+// the speed of the scroll (eased a little) and glides with the scene's smoothing instead of jumping with each wheel step
+const WORDS_OUT = [0.64, 0.7];
 const PX_BAND = 120; // px the band rests at, at the top of the footer (Jofo's Footer D values below)
 const PX_OPT = { speed: 0.6, wave: 0.95, jag: 0.55, flicker: 1.4, holes: 0.5, scatter: 0.4, depth: 0.5, push: 1 };
 const DARK = "14,17,20";
@@ -189,22 +192,30 @@ export default function CallousedHands() {
       c.width = pxW * d; c.height = pxH * d;
       g.setTransform(d, 0, 0, d, 0, 0);
     };
-    const pxLoop = (now: number) => {
-      if (pxT <= 0) { pxRaf = 0; g.clearRect(0, 0, pxW, pxH); return; }
-      pxRaf = requestAnimationFrame(pxLoop);
-      if (now - pxLast < 30) return;
+    // pxDrawn: the field holds a frame. The dark behind the scene only goes once it does, or the footer flashes
+    // through for a frame (Jofo, Dec 18)
+    let pxDrawn = false;
+    const pxDraw = (now: number) => {
       pxLast = now;
       if (!pxW) pxSize();
-      const k = clamp((pxT - 0.04) / 0.8), e = k * k * (3 - 2 * k);
+      const k = pxT, e = 0.7 * k + 0.3 * k * k * (3 - 2 * k);
       const cell = pxW < 700 ? 8 : 11;
       pxEdgeDraw(g, pxW, pxH, pxH + 60 + (PX_BAND * (pxW < 700 ? 0.67 : 1) - pxH - 60) * e, now / 1000, { ...PX_OPT, cell, ptr: ptr && now - ptr.t < 2500 ? ptr : null, paper: "#D9D9D2" }, pxSt);
+      pxDrawn = true;
+    };
+    const pxLoop = (now: number) => {
+      if (pxT <= 0) { pxRaf = 0; pxDrawn = false; g.clearRect(0, 0, pxW, pxH); return; }
+      pxRaf = requestAnimationFrame(pxLoop);
+      if (now - pxLast < 30) return;
+      pxDraw(now);
     };
     const pixel = (target: number) => {
       pxT = still ? (target >= PX[0] ? 1 : 0) : seg(target, PX);
-      const f = clamp((pxT - 0.05) / 0.35);
+      const f = still ? (target >= PX[0] ? 1 : 0) : seg(target, WORDS_OUT);
       words.current!.style.opacity = String(1 - f);
       words.current!.style.transform = f > 0 ? `translateY(${(-90 * f).toFixed(1)}px)` : "";
       words.current!.style.visibility = f >= 1 ? "hidden" : "";
+      if (pxT > 0 && !pxDrawn) pxDraw(performance.now()); // the first frame of the field, before the dark goes
       const hide = pxT > 0 ? "hidden" : "";
       if (bg.current!.style.visibility !== hide) { bg.current!.style.visibility = hide; grain.current!.style.visibility = hide; }
       el.style.pointerEvents = pxT > 0 ? "none" : "";
@@ -225,7 +236,7 @@ export default function CallousedHands() {
       }
       reeling = q > T.card[0] && target > 0 && target < 1;
       setCalm(target > T.dark[1]); // stays calm through the footer so HUMAN SLOP sits still
-      pixel(target);
+      pixel(q);
 
       // 1. clear to dark over the last of the ElevenLabs row (eased in time, see dShown)
       if (prevTarget >= 0 && target < prevTarget && target < T.dark[1] + 0.03) leaving = true;
