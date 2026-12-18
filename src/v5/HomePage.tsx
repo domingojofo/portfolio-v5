@@ -363,21 +363,21 @@ class Logic extends React.Component<any, any> {
   workProjects() {
     // Max 4 media per project. No img = like-for-like placeholder container (label says what goes there).
     return [
-      { id: 'anchorage', company: 'Anchorage Digital', highlight: 'Led USD banking, launching payments and interest that earned $1M in 3 months.', tags: ['Product'], date: 'Season TK', layout: 'A', link: '', status: 'soon',
+      { id: 'anchorage', company: 'Anchorage Digital', highlight: 'Led USD banking, launching payments and interest that earned $1M in 3 months.', tags: ['Product'], date: 'Summer 2026', layout: 'A', link: '', status: 'soon',
         media: [
           { video: '/v5/media/anchorage-tour.mp4', poster: '/v5/media/anchorage-tour-poster.jpg', alt: 'Anchorage cash management app playing its own tour over The Creation of Adam' },
           { img: '/v5/media/anchorage-tile-4.jpg', alt: 'Trusted Destinations phone flow' },
           { img: '/v5/media/anchorage-wallet.jpg', alt: 'Virtual accounts charts' },
           { img: '/v5/media/anchorage-cash.jpg', alt: 'Anchorage cash management app' }
         ] },
-      { id: 'chipp', company: 'Chipp.ai', highlight: 'Employee #4, grew from brand consultant to Head of Design.', tags: ['Product', 'Brand'], date: 'Season TK', layout: 'A', link: '', status: 'soon',
+      { id: 'chipp', company: 'Chipp.ai', highlight: 'Employee #4, grew from brand consultant to Head of Design.', tags: ['Product', 'Brand'], date: '2025', layout: 'A', link: '/design/chipp', status: '',
         media: [
           { video: '/v5/media/chipp-brand-reel.mp4', poster: '/demos/chipp/brand-reel-poster.jpg', alt: 'Chipp brand reel: the site and product scrolling by (v4 hero)' },
           { img: '/v5/media/chipp-tile-3.jpg', alt: 'Chipp brand system' },
           { img: '/v5/media/chipp-playbook.jpg', alt: 'Chipp brand playbook and RGD award' },
           { img: '/v5/media/chipp-playbook-overview.jpg', alt: 'Chipp brand playbook: overview, logo, voice, typography, color and illustration pages' }
         ] },
-      { id: 'elevenlabs', company: 'ElevenLabs', highlight: 'Highlight TK', tags: ['Product', 'Build'], date: 'Season TK', layout: 'A', link: '', status: 'soon',
+      { id: 'elevenlabs', company: 'ElevenLabs', highlight: 'Highlight TK', tags: ['Product', 'Build'], date: 'Winter 2025', layout: 'A', link: '', status: 'soon',
         media: [
           { video: '/v5/media/elevenlabs-hero.mp4', poster: '/v5/media/elevenlabs-hero-poster.jpg', alt: 'ElevenLabs voice studio demo playing over a warm gradient (v4 hero)' },
           { img: '/v5/media/elevenlabs-tile-2.jpg', alt: 'ElevenLabs product' },
@@ -811,7 +811,7 @@ class Logic extends React.Component<any, any> {
     const col = Math.min(960, vw - GUTTER * 2);
     const projects = [
       { label: 'Anchorage', href: undefined },
-      { label: 'Chipp.ai', href: undefined },
+      { label: 'Chipp.ai', href: '/design/chipp' },
       { label: 'ElevenLabs', href: undefined }
     ];
     const topDefs = [
