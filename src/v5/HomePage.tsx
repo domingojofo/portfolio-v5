@@ -385,6 +385,8 @@ class Logic extends React.Component<any, any> {
     ];
   }
   num(k, d) { const v = Number(this.props[k]); return Number.isFinite(v) ? v : d; }
+  // (Jofo, Dec 18) at 1024px and below the logo wall wraps under the info row
+  logoPlace() { const vw = this.state.vw || (typeof window !== 'undefined' ? window.innerWidth : 1440); return vw <= 1024 ? 'Below info' : (this.props.logoPlace || 'Right of info'); }
   ms(k, d) { return Math.max(0, this.num(k, d) * 1000); }
   // Header floats over the page: hides while scrolling down, comes back on any scroll up (Jofo, Dec 13)
   hdrScroll() {
@@ -686,7 +688,7 @@ class Logic extends React.Component<any, any> {
         count.textContent = pad(n) + ' / ' + pad(all.length);
       };
     } else {
-      const side = (this.props.logoPlace || 'Right of info') !== 'Below info';
+      const side = this.logoPlace() !== 'Below info';
       const N = side ? Math.max(2, Math.min(6, Math.round(this.num('logoSideCount', 3)))) : Math.max(3, Math.min(8, Math.round(this.num('logoCount', 6))));
       const CH = side ? 64 : 88;
       const tiles = look === 'Tiles' || look === 'Ink tiles', ruled = look === 'Rule + label';
@@ -978,7 +980,7 @@ class Logic extends React.Component<any, any> {
       })),
       secO: this.state.secShown ? 1 : 0,
       ...(() => {
-        const place = this.props.logoPlace || 'Right of info', side = place !== 'Below info';
+        const place = this.logoPlace(), side = place !== 'Below info';
         // beside the info row the wall adds no height, so the hero (and the case study under it) moves up
         return { introH: Math.round(this.num('introHeight', 680) - (side ? 150 : 0)) + 'px', logoDir: place === 'Left of info' ? 'row-reverse' : side ? 'row' : 'column',
           logoAlign: side ? 'center' : 'stretch', logoGap: side ? '56px' : '56px' };
