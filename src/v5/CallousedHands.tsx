@@ -110,7 +110,8 @@ export default function CallousedHands() {
       return a >= BOX.w / BOX.h ? { w: BOX.w, h: BOX.w / a } : { w: BOX.h * a, h: BOX.h };
     };
     const size = (i: number) => {
-      const c = card.current!, f = fit(i);
+      const c = card.current, f = fit(i);
+      if (!c) return; // an image can finish decoding after the scene has gone (e.g. the phone swaps layouts)
       c.style.width = `${f.w.toFixed(3)}em`;
       c.style.height = `${f.h.toFixed(3)}em`;
     };
