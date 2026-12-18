@@ -3,44 +3,72 @@ import { projects, type Project } from "@/content/projects";
 import { Cover } from "./Cover";
 import { SectionNav } from "./SectionNav";
 
-// Every project modal / page, laid out as a story (after robwinters.github.io/portfolio):
-//  - Intro: the company, years and role in a narrow column on the left; the story in a reading
-//    column beside it (a lead line, body, "My role"); then the cover running wide
-//  - Parts: each a label on the left ("Highlight" gets the highlighter stroke) and its text, then
-//    its work running wide
-//  - The section nav at the left edge (Intro + one tick per part), and a link on to the next project
-// The CSS is .story-page in globals.css.
+// The case study pattern. Every project modal / page is laid out the same way (after
+// robwinters.github.io/portfolio), modelled on Chipp's story:
+//
+//  1. Intro — the company, years and role in a narrow column on the left; beside it a lead line
+//     (serif), a few body paragraphs, and "My role" as a list. Then the cover (or a hero card)
+//     running wide.
+//  2. Highlights — one to three. Each is the "Highlight" label (drawn with the highlighter) on the
+//     left, a lead line and body on the right, then its work running wide.
+//  3. Next project — a link on to the next one in the deck.
+//
+// The section nav at the left edge has Intro + one tick per highlight. Extra `parts` (a section
+// with its own label, or work with no text) go after the highlights, for projects that don't fit
+// the pattern yet (OAMO).
+//
+// Copy that isn't final is wrapped in <Tk>: it shows with a dashed orange underline and a "TK"
+// tag, so it can't go live unnoticed. Search for `<Tk>` to find what's left to write.
+//
+// Each project's story is its own component (demos/<project>/<Project>Story.tsx); ProjectView
+// picks it. The CSS is .story-page in globals.css.
 
-export type StoryPart = {
+export type Highlight = {
   id: string;
   /** Its name in the section nav */
   nav: string;
-  /** The label on the left — "Highlight" is drawn with the highlighter */
-  label?: string;
-  lead?: string;
+  /** One line on what it was and why it mattered (serif) */
+  lead: React.ReactNode;
   body?: React.ReactNode[];
   /** The work, each item running wide */
   work?: React.ReactNode[];
 };
 
-export function ProjectStory({ project, headingId, lead, body, role, cover, parts }: {
+export type StoryPart = {
+  id: string;
+  nav: string;
+  /** The label on the left */
+  label?: string;
+  lead?: React.ReactNode;
+  body?: React.ReactNode[];
+  work?: React.ReactNode[];
+};
+
+/** Placeholder copy: marked on the page until the real words are in */
+export function Tk({ children }: { children: React.ReactNode }) {
+  return <span className="sp-tk" data-placeholder="">{children}</span>;
+}
+
+export function ProjectStory({ project, headingId, lead, body, role, cover, highlights = [], parts = [] }: {
   project: Project;
   headingId?: string;
-  lead: string;
+  lead: React.ReactNode;
   body?: React.ReactNode[];
   /** "My role", as a list */
-  role?: string[];
+  role?: React.ReactNode[];
   /** What runs wide under the intro, in place of the project's cover image */
   cover?: React.ReactNode;
-  parts: StoryPart[];
+  highlights?: Highlight[];
+  parts?: StoryPart[];
 }) {
   const i = projects.findIndex((p) => p.slug === project.slug);
   const next = projects[(i + 1) % projects.length];
   const introId = `${project.slug}-intro`;
+  const sections: StoryPart[] = [...highlights.map((h) => ({ ...h, label: "Highlight" })), ...parts];
 
   return (
     <article className="story-page" data-project={project.slug}>
-      <SectionNav sections={[{ id: introId, label: "Intro" }, ...parts.map((p) => ({ id: p.id, label: p.nav }))]} />
+      <SectionNav sections={[{ id: introId, label: "Intro" }, ...sections.map((p) => ({ id: p.id, label: p.nav }))]} />
 
       <section id={introId} className="sp-section">
         <div className="sp-row">
@@ -66,7 +94,7 @@ export function ProjectStory({ project, headingId, lead, body, role, cover, part
         </figure>
       </section>
 
-      {parts.map((p) => (
+      {sections.map((p) => (
         <section key={p.id} id={p.id} className="sp-section">
           {(p.label || p.lead || p.body) && (
             <div className="sp-row">
