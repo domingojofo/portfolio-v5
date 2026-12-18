@@ -1,5 +1,6 @@
 "use client";
 
+import { inView } from "motion/react";
 import { useEffect, useRef } from "react";
 
 // The footer sits "behind" the page: as it scrolls up, its contents are moved back down by how far
@@ -11,15 +12,10 @@ export function FooterReveal({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const inner = ref.current!;
     const footer = inner.parentElement!;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      footer.classList.add("is-in");
-      io.disconnect();
-    }, { threshold: 0.25 });
-    io.observe(footer);
+    const stopWatch = inView(footer, () => { footer.classList.add("is-in"); }, { amount: 0.25 });
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       footer.classList.add("is-in");
-      return () => io.disconnect();
+      return stopWatch;
     }
 
     let raf = 0;
@@ -34,7 +30,7 @@ export function FooterReveal({ children }: { children: React.ReactNode }) {
     update();
     addEventListener("scroll", kick, { passive: true });
     addEventListener("resize", kick);
-    return () => { io.disconnect(); cancelAnimationFrame(raf); removeEventListener("scroll", kick); removeEventListener("resize", kick); };
+    return () => { stopWatch(); cancelAnimationFrame(raf); removeEventListener("scroll", kick); removeEventListener("resize", kick); };
   }, []);
   return <div className="sf-inner" ref={ref}>{children}</div>;
 }

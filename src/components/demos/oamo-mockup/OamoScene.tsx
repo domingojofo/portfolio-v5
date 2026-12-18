@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Project } from "@/content/projects";
+import { useScrollIn } from "@/lib/useScrollIn";
 import "./oamo-mockup.css";
 
 // OAMO cover: the bounce loop fills the box, with the MacBook and iPhone from the Interview
@@ -14,13 +15,7 @@ const DIR = "/demos/oamo-hero";
 
 export function OamoScene({ cover, live = true, eager = false }: { cover: Project["cover"]; live?: boolean; eager?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [onScreen, setOnScreen] = useState(false);
-
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { rootMargin: "100px" });
-    io.observe(ref.current!);
-    return () => io.disconnect();
-  }, []);
+  const onScreen = useScrollIn(ref, { once: false, margin: "100px" });
 
   useEffect(() => {
     const v = ref.current!.querySelector("video");

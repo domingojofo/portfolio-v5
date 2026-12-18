@@ -514,7 +514,7 @@ button.td-nav-trailing img { display: block; width: 24px; height: 24px; }
   position: absolute;
   inset: 0;
   transform-origin: 50% 100%;
-  transition: transform .9s cubic-bezier(.32, .72, 0, 1);
+  transition: transform .9s var(--ease-sheet);
 }
 .td-camera[data-focus="true"] { transform: scale(1.55); }
 .td-vignette {
@@ -523,7 +523,7 @@ button.td-nav-trailing img { display: block; width: 24px; height: 24px; }
   pointer-events: none;
   background: linear-gradient(to bottom, rgb(0 0 0 / .6), rgb(0 0 0 / .25) 30%, transparent 50%);
   opacity: 0;
-  transition: opacity .9s cubic-bezier(.32, .72, 0, 1);
+  transition: opacity .9s var(--ease-sheet);
 }
 .td-vignette[data-on="true"] { opacity: 1; }
 .td-finger {

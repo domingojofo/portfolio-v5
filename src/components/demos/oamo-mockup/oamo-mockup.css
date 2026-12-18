@@ -16,5 +16,5 @@
 /* The deck's hover zoom is for flat images: keep the devices steady, zoom only the background */
 .om :is(img, video) { transition: none; }
 .deck-link:hover .deck-img .om :is(img, video) { scale: 1; }
-.om video.om-bg { transition: scale .6s cubic-bezier(.22, 1, .36, 1); }
+.om video.om-bg { transition: scale .6s var(--ease-out); }
 .deck-link:hover .deck-img .om video.om-bg { scale: 1.02; }

@@ -2,10 +2,11 @@
 /* eslint-disable @next/next/no-img-element -- static Figma assets inside a scaled mock screen */
 
 import Image from "next/image";
-import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type PanInfo } from "motion/react";
+import { AnimatePresence, MotionConfig, animate, inView, motion, useReducedMotion, type PanInfo } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Illustration, themed, type Theme } from "./Illustration";
 import { ShareSheet } from "./ShareSheet";
+import { ease } from "@/lib/motion";
 import "./trusted-destinations.css";
 
 // Anchorage iOS — adding a fiat trusted destination. Fiat destinations can only be created on
@@ -37,7 +38,6 @@ const SCAN_MS = 2400;
 
 // Autoplay: while nobody has touched the card, a fingertip taps through the whole flow on a
 // loop. The first real click or key press hands control to the visitor.
-const tapEase = [0.32, 0.72, 0, 1] as const;
 
 // Light mode is built but hidden for now — flip to show the Light/Dark switch on the card
 const SHOW_THEME_SWITCH = false;
@@ -98,7 +98,7 @@ export function TrustedDestinationsCard() {
           const c = card.getBoundingClientRect(), t = target.getBoundingClientRect();
           const x = t.left - c.left + t.width / 2, y = t.top - c.top + t.height / 2;
           animate(finger, { x: x + 40, y: y + 90, opacity: 0, scale: 1 }, { duration: 0 });   // just off the target
-          animate(finger, { x, y, opacity: 1 }, { duration: 0.75, ease: tapEase });
+          animate(finger, { x, y, opacity: 1 }, { duration: 0.75, ease: ease.sheet });
           await sleep(820);
           animate(finger, { scale: 0.72 }, { duration: 0.12 });
           await sleep(130);
@@ -125,19 +125,17 @@ export function TrustedDestinationsCard() {
       }
     };
 
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !ctrl) {
-        ctrl = new AbortController();
-        play(ctrl.signal).catch(() => {});
-      } else if (!entry.isIntersecting && ctrl) {
-        ctrl.abort(); ctrl = null;
+    const stopWatch = inView(card, () => {
+      ctrl = new AbortController();
+      play(ctrl.signal).catch(() => {});
+      return () => {
+        ctrl?.abort(); ctrl = null;
         setStep("list");
         animate(finger, { opacity: 0 }, { duration: 0.2 });
-      }
-    }, { threshold: 0.5 });
-    io.observe(card);
+      };
+    }, { amount: 0.5 });
     return () => {
-      io.disconnect();
+      stopWatch();
       ctrl?.abort();
       animate(finger, { opacity: 0, scale: 1 }, { duration: 0.25 });
     };

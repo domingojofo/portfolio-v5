@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useId, useMemo } from "react";
+import { ease } from "@/lib/motion";
 
 // A lean SVG area chart in the spirit of Coinbase CDS: linear segments, a soft gradient
 // fill, and a scrubber that snaps to the nearest point. One y-scale for every series.
@@ -59,7 +60,7 @@ export function AreaChart({
             x="0" y="-8" height={height + 16}
             initial={{ width: reveal ? 0 : width }}
             animate={{ width }}
-            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] }}
+            transition={{ duration: 0.8, ease: ease.sheet }}
           />
         </clipPath>
       </defs>

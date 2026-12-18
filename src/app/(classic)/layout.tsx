@@ -35,7 +35,7 @@ export default function ClassicLayout({ children }: { children: React.ReactNode 
       <script dangerouslySetInnerHTML={{ __html: fontsScript }} />
       <script dangerouslySetInnerHTML={{ __html: introScript }} />
       <script dangerouslySetInnerHTML={{ __html: navVariantScript }} />
-      <noscript><style>{`.rv-pending .rv-in{transform:none!important}`}</style></noscript>
+      <noscript><style>{`.rv-pending .rv-in{transform:none!important}[data-scroll-in]{opacity:1!important;transform:none!important}`}</style></noscript>
       <DotGrid />
       <div className="paper" />
       <MenuProvider>

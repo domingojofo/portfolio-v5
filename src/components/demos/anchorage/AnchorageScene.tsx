@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { useScrollIn } from "@/lib/useScrollIn";
 import "./anchorage-scene.css";
 
 // Anchorage cover: the Cash management app (built in the portfolio-apps repo, exported to
@@ -33,8 +34,8 @@ export function AnchorageScene({ live = true, wide = false }: { live?: boolean; 
   const frameRef = useRef<HTMLIFrameElement>(null);
   const camRef = useRef<HTMLSpanElement>(null);
   const [mode, setMode] = useState<"desktop" | "phone" | null>(null);
-  const [near, setNear] = useState(false);
-  const [onScreen, setOnScreen] = useState(false);
+  const near = useScrollIn(ref, { margin: "300px" });
+  const onScreen = useScrollIn(ref, { once: false, amount: 0.15 });
   const scale = useRef(1);
   const view = useRef<number>(VIEW.desktop);   // app px across the window
   const cropX = (m: "desktop" | "phone") => SCREENS[m].w - (m === "phone" ? VIEW.phone : view.current);   // app px cropped off the left
@@ -58,19 +59,7 @@ export function AnchorageScene({ live = true, wide = false }: { live?: boolean; 
     return () => ro.disconnect();
   }, [mode, wide]);
 
-  // Load the app once the card is close to the viewport; play while it's on screen
-  useEffect(() => {
-    const el = ref.current!;
-    const soon = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { setNear(true); soon.disconnect(); }
-    }, { rootMargin: "300px" });
-    const seen = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.15 });
-    soon.observe(el);
-    seen.observe(el);
-    return () => { soon.disconnect(); seen.disconnect(); };
-  }, []);
-
-  // Pause and resume the tour
+  // Load the app once the card is close to the viewport (near); pause and resume the tour
   const play = live && onScreen;
   useEffect(() => {
     frameRef.current?.contentWindow?.postMessage({ type: "cm-demo", play }, "*");

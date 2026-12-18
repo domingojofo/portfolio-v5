@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, cloneElement, isValidElement, useEffect, useRef, useState } from "react";
+import { useScrollIn } from "@/lib/useScrollIn";
 
 // Body text that slides up into place, line by line: every word sits in its own mask and rises
 // from just below it, all at once, so each line comes up as a piece. It starts when the text
@@ -26,23 +27,22 @@ export function LineRise({ as: Tag = "p", className = "", afterTitle = false, ch
   { as?: "p" | "div"; className?: string; afterTitle?: boolean; children: React.ReactNode } & React.HTMLAttributes<HTMLElement>) {
   const ref = useRef<HTMLElement>(null);
   const [on, setOn] = useState(false);
+  const seen = useScrollIn(ref, { amount: 0.2 });
 
   useEffect(() => {
     const el = ref.current!;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { requestAnimationFrame(() => setOn(true)); return; }
+    if (!seen) return;
     let title: HTMLElement | null = null;
     if (afterTitle) {
       const box = el.closest("section, .ab-intro") ?? el.parentElement;
       title = box?.querySelector<HTMLElement>(".ab-title") ?? null;
     }
-    let seen = false, titled = !title || "revealed" in title.dataset;
-    const go = () => { if (seen && titled) setOn(true); };
-    const onTitle = () => { titled = true; go(); };
-    title?.addEventListener("rv:done", onTitle);
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { seen = true; io.disconnect(); go(); } }, { threshold: 0.2 });
-    io.observe(el);
-    return () => { io.disconnect(); title?.removeEventListener("rv:done", onTitle); };
-  }, [afterTitle]);
+    if (!title || "revealed" in title.dataset) { requestAnimationFrame(() => setOn(true)); return; }
+    const onTitle = () => setOn(true);
+    title.addEventListener("rv:done", onTitle);
+    return () => title.removeEventListener("rv:done", onTitle);
+  }, [afterTitle, seen]);
 
   return (
     // @ts-expect-error -- the ref fits either tag
