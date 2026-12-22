@@ -371,7 +371,7 @@ class Logic extends React.Component<any, any> {
         ] },
       { id: 'chipp', company: 'Chipp.ai', highlight: 'Employee #4, grew from brand consultant to Head of Design.', tags: ['Product', 'Brand'], date: '2025', layout: 'A', link: '/design/chipp', status: '',
         media: [
-          { video: '/v5/media/chipp-brand-reel.mp4', poster: '/demos/chipp/brand-reel-poster.jpg', alt: 'Chipp brand reel: the site and product scrolling by (v4 hero)' },
+          { video: '/v5/media/chipp-brand-reel.mp4#t=4', poster: '/v5/media/chipp-brand-reel-poster-4s.jpg', alt: 'Chipp brand reel: the site and product scrolling by (v4 hero)' },
           { img: '/v5/media/chipp-tile-3.jpg', alt: 'Chipp brand system', ar: 1200 / 652 },
           { img: '/v5/media/chipp-playbook.jpg', alt: 'Chipp brand playbook and RGD award', ar: 1200 / 689 },
           { img: '/v5/media/chipp-playbook-overview.jpg', alt: 'Chipp brand playbook: overview, logo, voice, typography, color and illustration pages' }

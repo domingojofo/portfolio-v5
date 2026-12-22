@@ -30,7 +30,7 @@ const PROJECTS = [
       { img: "/v5/media/anchorage-tile-4.jpg", alt: "Trusted Destinations phone flow", ar: 1200 / 547 },
       { img: "/v5/media/anchorage-wallet.jpg", alt: "Virtual accounts charts", ar: 1200 / 433 }] },
   { id: "chipp", fullFirst: true, company: "Chipp.ai", highlight: "Employee #4, grew from brand consultant to Head of Design.", date: "2025", link: "/design/chipp",
-    media: [{ video: "/v5/media/chipp-brand-reel.mp4", poster: "/demos/chipp/brand-reel-poster.jpg", alt: "Chipp brand reel", ar: 1 },
+    media: [{ video: "/v5/media/chipp-brand-reel.mp4#t=4", poster: "/v5/media/chipp-brand-reel-poster-4s.jpg", alt: "Chipp brand reel", ar: 1 },
       { img: "/v5/media/chipp-tile-3.jpg", alt: "Chipp brand system", ar: 1200 / 652 },
       { img: "/v5/media/chipp-playbook.jpg", alt: "Chipp brand playbook and RGD award", ar: 1200 / 689 },
       { img: "/v5/media/chipp-playbook-overview.jpg", alt: "Chipp brand playbook pages", ar: 16 / 9 }] },
