@@ -126,8 +126,8 @@ const allProjects: Project[] = [
     logo: { src: "/images/logos/elevenlabs-logo.png", width: 186, height: 24 },
     summary:
       "Freelance product designer who lifted voice discovery conversion and exploration time by 15%.",
-    year: "",
-    role: "",
+    year: "",   // TK
+    role: "Freelance product designer",
     // Hero for now: the animated warped gradient (GradientField, Ember palette)
     cover: {
       src: "/images/elevenlabs-cover.jpg",
