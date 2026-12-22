@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- static Figma assets laid out in frame px */
 
 import { useEffect, useRef, useState } from "react";
+import { useScrollIn } from "@/lib/useScrollIn";
 import "./oamo-gallery.css";
 
 // OAMO in the project modal — the column on the Figma "Ideas" page (x 21382), rebuilt in code:
@@ -34,13 +35,7 @@ export function OamoGallery() {
 // Played only while on screen (and not with reduced motion)
 function useInView<T extends HTMLElement>() {
   const ref = useRef<T>(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold: 0.3 });
-    io.observe(ref.current!);
-    return () => io.disconnect();
-  }, []);
-  return [ref, on] as const;
+  return [ref, useScrollIn(ref, { once: false, amount: 0.3 })] as const;
 }
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 

@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useR
 import { site } from "@/content/site";
 import { pageIndex, pages } from "@/lib/pages";
 import { tick } from "@/lib/tick";
+import { duration, ease } from "@/lib/motion";
 
 // Command menu (ported from portfolio-v2): ⌘K / Ctrl+K anywhere, the desktop Menu button,
 // or the mobile page button. Desktop: a panel that grows out of the Menu button.
@@ -87,8 +88,6 @@ function useIsSheet() {
   return sheet;
 }
 
-const easeOut = [0.22, 1, 0.36, 1] as const;
-const sheetEase = [0.32, 0.72, 0, 1] as const;
 
 function CommandMenu() {
   const { open, setOpen } = useMenu();
@@ -174,12 +173,12 @@ function CommandMenu() {
 
   // Desktop panel grows out of the Menu button (top right); the sheet slides up from the bottom
   const panelMotion = isSheet
-    ? { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" }, transition: { duration: 0.45, ease: sheetEase } }
+    ? { initial: { y: "100%" }, animate: { y: 0 }, exit: { y: "100%" }, transition: { duration: duration.base, ease: ease.sheet } }
     : {
         initial: { opacity: 0, scale: 0.92, y: -12, filter: "blur(4px)" },
         animate: { opacity: 1, scale: 1, y: 0, filter: "blur(0px)" },
         exit: { opacity: 0, scale: 0.96, y: -8, filter: "blur(2px)" },
-        transition: { duration: 0.28, ease: easeOut },
+        transition: { duration: 0.28, ease: ease.out },
       };
 
   const groups = (["Go to", "Links"] as const)
@@ -250,7 +249,7 @@ function CommandMenu() {
                         onClick={() => run(item)}
                         initial={{ opacity: 0, y: 6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.05 + i * 0.025, duration: 0.25, ease: easeOut }}
+                        transition={{ delay: 0.05 + i * 0.025, duration: 0.25, ease: ease.out }}
                       >
                         <span>{item.label}</span>
                         <small>{item.href === current ? "You're here" : item.hint ?? (item.external ? "↗" : "")}</small>

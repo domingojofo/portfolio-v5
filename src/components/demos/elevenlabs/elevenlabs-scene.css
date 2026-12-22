@@ -13,7 +13,7 @@
 }
 .els:is([data-phase="reveal"], [data-phase="playing"], [data-phase="rest"]) .els-backdrop-tint { opacity: .9; }
 .els-frame {
-  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease: var(--ease-out);
   position: absolute; left: 0; top: 0; width: 767px; height: 755px;
   transform: translate(var(--ex, 0), var(--ey, 0)) scale(var(--es, 0));
   transform-origin: 0 0;

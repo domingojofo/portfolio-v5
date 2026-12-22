@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "motion/react";
+import { inView, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
 // Animated "warped gradient field", ported from gradient.html (Portfolio 2026): a blurred colour
@@ -190,7 +190,7 @@ export function GradientField({ colors = DEFAULT_COLORS, speed = 1.4, warp = 1.0
     };
 
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let onScreen = true;
+    let onScreen = false;   // until inView says otherwise
     const running = () => !reduce && onScreen && document.visibilityState === "visible";
     const frame = (now: number) => {
       raf = 0;
@@ -208,8 +208,10 @@ export function GradientField({ colors = DEFAULT_COLORS, speed = 1.4, warp = 1.0
 
     const ro = new ResizeObserver(() => { resize(); if (!raf) draw(); });   // keep a still frame sharp at the new size
     ro.observe(canvas);
-    const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) start(); else stop(); });
-    io.observe(canvas);
+    const stopWatch = inView(canvas, () => {
+      onScreen = true; start();
+      return () => { onScreen = false; stop(); };
+    });
     const onVis = () => (document.visibilityState === "visible" ? start() : stop());
     document.addEventListener("visibilitychange", onVis);
 
@@ -218,7 +220,7 @@ export function GradientField({ colors = DEFAULT_COLORS, speed = 1.4, warp = 1.0
 
     return () => {
       stop();
-      ro.disconnect(); io.disconnect();
+      ro.disconnect(); stopWatch();
       document.removeEventListener("visibilitychange", onVis);
       gl.deleteProgram(prog); gl.deleteShader(vs); gl.deleteShader(fs);
       gl.deleteBuffer(buf); gl.deleteTexture(tex);

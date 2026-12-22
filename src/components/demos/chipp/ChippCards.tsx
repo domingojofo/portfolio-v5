@@ -3,6 +3,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { useScrollIn } from "@/lib/useScrollIn";
 import "./chipp.css";
 
 // Chipp panels, laid out as in the Figma "Ideas" page (node 238:6323 and the cards below it).
@@ -12,17 +13,8 @@ import "./chipp.css";
 // the middle of the screen, so it fills at least half the viewport (works for panels of any height).
 function useReveal<T extends Element>() {
   const ref = useRef<T>(null);
-  const [near, setNear] = useState(false);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const nearIo = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); nearIo.disconnect(); } }, { rootMargin: "100% 0px" });
-    const shownIo = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); shownIo.disconnect(); } }, { rootMargin: "0px 0px -50% 0px" });
-    nearIo.observe(el);
-    shownIo.observe(el);
-    return () => { nearIo.disconnect(); shownIo.disconnect(); };
-  }, []);
+  const near = useScrollIn(ref, { margin: "100% 0px" });
+  const shown = useScrollIn(ref, { margin: "0px 0px -50% 0px" });
   return { ref, near, shown };
 }
 

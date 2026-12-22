@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { projects } from "@/content/projects";
+import { ease } from "@/lib/motion";
 import { setModalOrigin } from "@/lib/modalOrigin";
 import { Cover } from "./Cover";
 
@@ -52,8 +53,8 @@ const TEXT_AT = 0.7;   // phones: how far into the fall the card covers the proj
 // The project text: a short fade and rise between projects; on phones (custom: true) a cut under the falling card
 const ABOUT = {
   enter: { opacity: 0, y: 8 },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const } },
-  leave: (cut: boolean) => (cut ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const } }),
+  shown: { opacity: 1, y: 0, transition: { duration: 0.28, ease: ease.out } },
+  leave: (cut: boolean) => (cut ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: { duration: 0.28, ease: ease.out } }),
 };
 const SAT_STEP = 0.06;   // viewport heights of scrolling between one thumbnail appearing and the next
 const LEAN = 0.45;       // share of the curl's slope the cards lean by — the full slope is too steep for a card

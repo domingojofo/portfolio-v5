@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useScrollIn } from "@/lib/useScrollIn";
 import { GradientField } from "../../GradientField";
 import "./voice-studio.css";
 
@@ -53,7 +54,7 @@ export function VoiceStudioCard() {
   const cardRef = useRef<HTMLDivElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
   const colors = useSyncExternalStore(noSubscribe, getPalette, () => null);
-  const [near, setNear] = useState(false);
+  const near = useScrollIn(cardRef, { margin: "300px" });   // only load the app once the card is close
 
   // Scale the laptop-sized app to the frame
   useEffect(() => {
@@ -61,18 +62,6 @@ export function VoiceStudioCard() {
     const ro = new ResizeObserver(([e]) => screen.style.setProperty("--vs-s", String(e.contentRect.width / APP_W)));
     ro.observe(screen);
     return () => ro.disconnect();
-  }, []);
-
-  // Only load the app once the card is close to the viewport
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) {
-        setNear(true);
-        io.disconnect();
-      }
-    }, { rootMargin: "300px" });
-    io.observe(cardRef.current!);
-    return () => io.disconnect();
   }, []);
 
   return (
